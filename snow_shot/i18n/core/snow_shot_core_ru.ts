@@ -1006,6 +1006,29 @@ so every moment on screen can be expressed clearly and shared easily</source>
         </message>
     </context>
     <context>
+        <name>snow_shot::app::Startup</name>
+        <message>
+            <source>Another Snow Shot process owns the storage lock but could not be contacted. Close the other instance from Task Manager or restart the computer, then try again
+
+%1</source>
+            <translation>Другой процесс Snow Shot владеет блоком хранилища, но с ним не удалось связаться. Закройте другой экземпляр в Диспетчере задач или перезапустите компьютер, затем попробуйте снова
+
+%1</translation>
+        </message>
+        <message>
+            <source>Snow Shot startup failed</source>
+            <translation>Запуск Snow Shot не удался</translation>
+        </message>
+        <message>
+            <source>The update helper is missing or did not respond, so Snow Shot could not verify the installation state. Reinstall Snow Shot from a complete package, or restore the update helper next to the main executable, then try again
+
+Expected location: %1</source>
+            <translation>Средство обновления отсутствует или не отвечает, поэтому Snow Shot не смог проверить состояние установки. Переустановите Snow Shot из полного пакета или восстановите средство обновления рядом с основным исполняемым файлом, затем попробуйте снова
+
+Ожидаемое расположение: %1</translation>
+        </message>
+    </context>
+    <context>
         <name>snow_shot::presentation::RadialMenuPopup</name>
         <message>
             <source>Cancel</source>
