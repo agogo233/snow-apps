@@ -195,12 +195,56 @@ jobs:
               }
               return $null
           }
+          function Find-MakensisRecursive {
+              param([string]$Root)
+              if (-not (Test-Path -LiteralPath $Root -PathType Container)) { return $null }
+              $exe = Get-ChildItem -LiteralPath $Root -Recurse -Filter 'makensis.exe' -ErrorAction SilentlyContinue |
+                  Select-Object -First 1
+              if ($exe) { return $exe.FullName }
+              return $null
+          }
           $makensisCommand = Get-Command makensis -ErrorAction SilentlyContinue
           $makensisPath = if ($makensisCommand) { $makensisCommand.Source } else { Find-Makensis $candidates }
           if (-not $makensisPath) {
-              choco install nsis -y --no-progress
-              if ($LASTEXITCODE -ne 0) { throw "choco install nsis failed with exit code $LASTEXITCODE." }
-              $makensisPath = Find-Makensis $candidates
+              # The Chocolatey community feed intermittently returns 503/504
+              # gateway errors, which previously aborted the build. Retry it,
+              # then fall back to a direct download of the NSIS release archive
+              # so a feed outage cannot block provisioning.
+              $chocoInstalled = $false
+              for ($attempt = 1; $attempt -le 3 -and -not $chocoInstalled; $attempt++) {
+                  try {
+                      choco install nsis -y --no-progress
+                      if ($LASTEXITCODE -eq 0) { $chocoInstalled = $true; break }
+                      Write-Host "choco install nsis failed (attempt $attempt) with exit code $LASTEXITCODE."
+                  }
+                  catch {
+                      Write-Host "choco install nsis unavailable (attempt $attempt): $($_.Exception.Message)"
+                  }
+                  Start-Sleep -Seconds (10 * $attempt)
+              }
+              $makensisPath = if ($chocoInstalled) { Find-Makensis $candidates } else { $null }
+              if (-not $makensisPath) {
+                  $nsisVersion = '3.13'
+                  $nsisRoot = Join-Path $env:RUNNER_TEMP "nsis-$nsisVersion"
+                  $nsisArchive = Join-Path $env:RUNNER_TEMP "nsis-$nsisVersion.zip"
+                  $nsisUrl = "https://downloads.sourceforge.net/project/nsis/NSIS%203/$nsisVersion/nsis-$nsisVersion.zip"
+                  for ($attempt = 1; $attempt -le 3; $attempt++) {
+                      try {
+                          Invoke-WebRequest -Uri $nsisUrl -OutFile $nsisArchive -TimeoutSec 900 -MaximumRedirection 10
+                          break
+                      }
+                      catch {
+                          if ($attempt -eq 3) { throw "Failed to download NSIS from $nsisUrl after 3 attempts." }
+                          Write-Host "NSIS download failed (attempt $attempt): $($_.Exception.Message)"
+                          Start-Sleep -Seconds (10 * $attempt)
+                      }
+                  }
+                  Expand-Archive -LiteralPath $nsisArchive -DestinationPath $nsisRoot -Force
+                  $makensisPath = Find-MakensisRecursive $nsisRoot
+                  if ($makensisPath) {
+                      (Split-Path -Parent $makensisPath) | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+                  }
+              }
           }
           if (-not $makensisPath) { throw 'makensis.exe was not found after provisioning NSIS.' }
           Write-Host "NSIS makensis: $makensisPath"
