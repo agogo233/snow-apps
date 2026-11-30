@@ -1026,6 +1026,7 @@ Expected location: %1</source>
             <translation>更新助手缺失或沒有回應，Snow Shot 無法驗證安裝狀態。請使用完整安裝包重新安裝，或將更新助手還原到主程式所在目錄後再試
 
 預期位置：%1</translation>
+        </message>
     </context>
     <context>
         <name>snow_shot::presentation::RadialMenuPopup</name>
@@ -1036,6 +1037,7 @@ Expected location: %1</source>
         <message>
             <source>Wheel menu</source>
             <translation>輪盤選單</translation>
+        </message>
     </context>
     <context>
         <name>snow_shot::presentation::SystemTrayController</name>

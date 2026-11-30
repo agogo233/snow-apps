@@ -1026,6 +1026,7 @@ Expected location: %1</source>
             <translation>The update helper is missing or did not respond, so Snow Shot could not verify the installation state. Reinstall Snow Shot from a complete package, or restore the update helper next to the main executable, then try again
 
 Expected location: %1</translation>
+        </message>
     </context>
     <context>
         <name>snow_shot::presentation::RadialMenuPopup</name>
@@ -1036,6 +1037,7 @@ Expected location: %1</translation>
         <message>
             <source>Wheel menu</source>
             <translation>Wheel menu</translation>
+        </message>
     </context>
     <context>
         <name>snow_shot::presentation::SystemTrayController</name>
