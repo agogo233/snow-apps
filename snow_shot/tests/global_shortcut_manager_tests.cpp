@@ -1,6 +1,7 @@
 #include "snow_shot/platform/focusedfullscreenwindow.h"
 #include "snow_shot/presentation/globalshortcutmanager.h"
 #include "snow_shot/storage/applicationstorage.h"
+#include "snow_shot/storage/cloudsyncconfiguration.h"
 #include "snow_shot/storage/settingsadapters.h"
 
 #include <QCoreApplication>
@@ -44,6 +45,7 @@ constexpr std::array ALL_ACTIONS{
     GlobalShortcutAction::ScreenshotCopy,
     GlobalShortcutAction::ScreenshotSave,
     GlobalShortcutAction::ScreenshotQuickSave,
+    GlobalShortcutAction::ScreenshotPinWindowToScreen,
     GlobalShortcutAction::ScreenshotFullScreen,
     GlobalShortcutAction::ScreenshotFocusedWindow,
     GlobalShortcutAction::ScreenRecord,
@@ -51,6 +53,7 @@ constexpr std::array ALL_ACTIONS{
     GlobalShortcutAction::OpenScreenRecordingFolder,
     GlobalShortcutAction::OpenCaptureHistory,
     GlobalShortcutAction::OpenPinToScreenManagement,
+    GlobalShortcutAction::RadialMenu,
     GlobalShortcutAction::GlobalCanvas,
     GlobalShortcutAction::StitchSelectedImages,
     GlobalShortcutAction::SplitSelectedImages,
@@ -277,15 +280,60 @@ void clearAll(GlobalShortcutManager& manager) {
     }
 }
 
+void remoteBindingsReconcileAsOneConfiguration() {
+    constexpr auto first = GlobalShortcutAction::Screenshot;
+    constexpr auto second = GlobalShortcutAction::ScreenshotCopy;
+    const QString firstKey = QStringLiteral("global_shortcuts/screenshot");
+    const QString secondKey = QStringLiteral("global_shortcuts/screenshot_copy");
+    const shortcuts::ShortcutBindingList firstBindings{QStringLiteral("Ctrl+Shift+F15")};
+    const shortcuts::ShortcutBindingList secondBindings{QStringLiteral("Ctrl+Shift+F16")};
+    auto backend = std::make_unique<FakeBackend>();
+    auto* native = backend.get();
+    GlobalShortcutManager manager(std::move(backend), nullptr, [] { return false; });
+    manager.initialize();
+    clearAll(manager);
+    require(manager.setShortcuts(first, firstBindings) &&
+                manager.setShortcuts(second, secondBindings),
+            "establish both shortcut owners before a swap");
+
+    auto& store = snow_shot::storage::ApplicationStorage::instance().configuration();
+    const auto firstValue = shortcuts::shortcutBindingsToJson(firstBindings);
+    const auto secondValue = shortcuts::shortcutBindingsToJson(secondBindings);
+    const QMap<QString, QJsonValue> swap{{firstKey, secondValue}, {secondKey, firstValue}};
+    require(!snow_shot::storage::cloudSettingShortcutChangesValid(store.snapshot(),
+                                                                  {{firstKey, secondValue}}) &&
+                snow_shot::storage::cloudSettingShortcutChangesValid(store.snapshot(), swap),
+            "shortcut conflict validation uses the final assignment of the whole swap");
+
+    manager.setGlobalShortcutsEnabled(false);
+    const int disabledRegistrationCalls = native->registerCalls;
+    require(store.setCloudSyncState({}, swap) && native->registerCalls == disabledRegistrationCalls,
+            "remote bindings stay unregistered while global shortcuts are disabled");
+    requireDisabled(manager, first, secondBindings);
+    requireDisabled(manager, second, firstBindings);
+
+    native->failures.insert(secondBindings.front().portableText,
+                            {false, GlobalShortcutFailureReason::AlreadyInUse, 1});
+    manager.setGlobalShortcutsEnabled(true);
+    require(manager.state(first).shortcuts == secondBindings &&
+                !manager.state(first).bindings.front().registered &&
+                store.value(firstKey) == secondValue &&
+                manager.state(second).status == GlobalShortcutStatus::Registered,
+            "external ownership leaves the cloud binding configured and independent bindings live");
+    clearAll(manager);
+}
+
 void screenshotQuickActionShortcutsRegisterActivateAndPersist() {
     const std::array actions{GlobalShortcutAction::ScreenshotScrolling,
                              GlobalShortcutAction::ScreenshotSave,
-                             GlobalShortcutAction::ScreenshotQuickSave};
+                             GlobalShortcutAction::ScreenshotQuickSave,
+                             GlobalShortcutAction::ScreenshotPinWindowToScreen};
     const std::array bindings{
         shortcuts::ShortcutBindingList{QStringLiteral("Ctrl+Alt+F9"), QStringLiteral("Shift+F9")},
         shortcuts::ShortcutBindingList{QStringLiteral("Ctrl+Alt+F10"), QStringLiteral("Shift+F10")},
-        shortcuts::ShortcutBindingList{QStringLiteral("Ctrl+Alt+F11"),
-                                       QStringLiteral("Shift+F11")}};
+        shortcuts::ShortcutBindingList{QStringLiteral("Ctrl+Alt+F11"), QStringLiteral("Shift+F11")},
+        shortcuts::ShortcutBindingList{QStringLiteral("Ctrl+Alt+F12"),
+                                       QStringLiteral("Shift+F12")}};
     {
         auto backend = std::make_unique<FakeBackend>();
         auto* input = backend.get();
@@ -318,7 +366,8 @@ void screenshotQuickActionShortcutsRegisterActivateAndPersist() {
     const snow_shot::storage::ShortcutSettings settings;
     require(settings.screenshotScrolling() == bindings[0] &&
                 settings.screenshotSave() == bindings[1] &&
-                settings.screenshotQuickSave() == bindings[2],
+                settings.screenshotQuickSave() == bindings[2] &&
+                settings.screenshotPinWindowToScreen() == bindings[3],
             "screenshot actions persist under distinct settings keys");
     for (std::size_t i = 0; i < actions.size(); ++i) {
         require(restored.state(actions[i]).shortcuts == bindings[i] &&
@@ -977,9 +1026,11 @@ void deterministicOwnershipPartialFailureAndSuspension() {
     input->unregisterCalls = 0;
 
     const shortcuts::ShortcutBinding shared{QStringLiteral("Ctrl+F12")};
-    require(manager.setShortcuts(GlobalShortcutAction::Screenshot, {shared}) &&
+    const shortcuts::ShortcutBindingList secondary{QStringLiteral("Ctrl+F11")};
+    require(manager.setShortcuts(GlobalShortcutAction::Screenshot,
+                                 {shared, QStringLiteral("Ctrl+F11")}) &&
                 manager.setShortcuts(GlobalShortcutAction::ScreenshotCopy, {shared}),
-            "configure colliding actions");
+            "configure colliding actions including an owner's secondary binding");
     require(
         manager.state(GlobalShortcutAction::Screenshot).status ==
                 GlobalShortcutStatus::Registered &&
@@ -987,15 +1038,39 @@ void deterministicOwnershipPartialFailureAndSuspension() {
                 GlobalShortcutStatus::Failed &&
             manager.state(GlobalShortcutAction::ScreenshotCopy).bindings.first().failureReason ==
                 GlobalShortcutFailureReason::AlreadyInUse &&
-            input->registrations.size() == 1,
+            manager.state(GlobalShortcutAction::ScreenshotCopy)
+                    .bindings.first()
+                    .conflictingAction == GlobalShortcutAction::Screenshot &&
+            input->registrations.size() == 2,
         "earlier action must deterministically own a duplicate runtime identity");
+    const auto conflict = manager.validateShortcut(GlobalShortcutAction::ScreenshotCopy, shared);
     require(manager.validateShortcut(GlobalShortcutAction::Screenshot, shared).supported &&
-                !manager.validateShortcut(GlobalShortcutAction::ScreenshotCopy, shared).supported,
-            "validation must allow the owning action and reject other Snow Shot owners");
+                !conflict.supported &&
+                conflict.conflictOwner == ShortcutConflictOwner{GlobalShortcutAction::Screenshot},
+            "validation must identify the current Snow Shot owner");
+
+    const auto transferSuspension = manager.suspendRegistrations();
+    require(manager.setShortcuts(GlobalShortcutAction::Screenshot, secondary) &&
+                manager.state(GlobalShortcutAction::Screenshot).shortcuts == secondary &&
+                manager.validateShortcut(GlobalShortcutAction::ScreenshotCopy, shared).supported &&
+                input->registrations.isEmpty(),
+            "the next owner can reuse its saved shortcut without resuming native registration");
+    const auto projectedConflict =
+        manager.validateShortcut(GlobalShortcutAction::ScreenshotSave, shared);
+    require(!projectedConflict.supported &&
+                projectedConflict.conflictOwner ==
+                    ShortcutConflictOwner{GlobalShortcutAction::ScreenshotCopy},
+            "a later recorder must see the saved duplicate that will win on resume");
+    manager.resumeRegistrations(transferSuspension);
+    require(manager.state(GlobalShortcutAction::ScreenshotCopy).status ==
+                    GlobalShortcutStatus::Registered &&
+                input->registrations.size() == 2,
+            "resuming registers the saved duplicate and the original owner's other shortcut");
 
     input->failures.insert(QStringLiteral("Ctrl+F11"),
                            {false, GlobalShortcutFailureReason::SystemError, -9876});
-    require(manager.setShortcuts(GlobalShortcutAction::ScreenshotCopy, {}) &&
+    require(manager.setShortcuts(GlobalShortcutAction::Screenshot, {}) &&
+                manager.setShortcuts(GlobalShortcutAction::ScreenshotCopy, {}) &&
                 manager.setShortcuts(GlobalShortcutAction::Screenshot,
                                      {QStringLiteral("Ctrl+F10"), QStringLiteral("Ctrl+F11")}),
             "configure partial registration fixture");
@@ -1021,9 +1096,13 @@ void deterministicOwnershipPartialFailureAndSuspension() {
     require(input->registrations.isEmpty() && input->unregisterCalls == unregistered,
             "nested suspension must unregister native bindings only once");
     const int registrationsBeforeDraft = input->registerCalls;
-    require(manager.setShortcuts(GlobalShortcutAction::Screenshot, {QStringLiteral("Ctrl+F9")}) &&
-                input->registerCalls == registrationsBeforeDraft,
-            "editing while suspended must update desired state without native registration");
+    require(
+        manager.setShortcuts(GlobalShortcutAction::Screenshot, secondary) &&
+            manager.state(GlobalShortcutAction::Screenshot).status ==
+                GlobalShortcutStatus::Failed &&
+            manager.setShortcuts(GlobalShortcutAction::Screenshot, {QStringLiteral("Ctrl+F9")}) &&
+            input->registerCalls == registrationsBeforeDraft,
+        "removing the registered binding must update the remaining failure while suspended");
     manager.resumeRegistrations(firstSuspension);
     require(input->registrations.isEmpty(),
             "resuming an inner token must not end another suspension");
@@ -2014,6 +2093,7 @@ int main(int argc, char** argv) {
         return 0;
     }
     screenshotQuickActionShortcutsRegisterActivateAndPersist();
+    remoteBindingsReconcileAsOneConfiguration();
     switchGroupShortcutPersistsAndReportsBinding();
 #ifdef Q_OS_WIN
     nativeGroupKeyStateUsesEveryShortcutKey();

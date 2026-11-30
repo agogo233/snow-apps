@@ -568,6 +568,10 @@ so every moment on screen can be expressed clearly and shared easily</source>
             <translation>%1 已指派給其他快速鍵，請嘗試其他按鍵</translation>
         </message>
         <message>
+            <source>%1 is assigned to %2</source>
+            <translation>%1 已由「%2」使用</translation>
+        </message>
+        <message>
             <source>Add key configuration</source>
             <translation>新增按鍵設定</translation>
         </message>
@@ -604,6 +608,14 @@ so every moment on screen can be expressed clearly and shared easily</source>
             <translation>請按下按鍵</translation>
         </message>
         <message>
+            <source>Tap Control to focus Unregister</source>
+            <translation>輕按 Control 鍵，將焦點移至「取消註冊」</translation>
+        </message>
+        <message>
+            <source>The conflicting binding could not be cleared</source>
+            <translation>無法清除占用方的綁定</translation>
+        </message>
+        <message>
             <source>This key cannot be registered as a global shortcut, try another key</source>
             <translation>無法將此按鍵註冊為全域快速鍵，請嘗試其他按鍵</translation>
         </message>
@@ -638,6 +650,10 @@ so every moment on screen can be expressed clearly and shared easily</source>
         <message>
             <source>This key is already assigned to another shortcut, try another key</source>
             <translation>此按鍵已指派給其他快速鍵，請嘗試其他按鍵</translation>
+        </message>
+        <message>
+            <source>Unregister</source>
+            <translation>取消註冊</translation>
         </message>
         <message>
             <source>Unsupported key</source>
@@ -961,10 +977,6 @@ so every moment on screen can be expressed clearly and shared easily</source>
             <translation>更新已準備就緒。請開啟「關於」頁面，重新啟動並更新 Snow Shot</translation>
         </message>
         <message>
-            <source>Could not open the selected file: %1</source>
-            <translation>無法開啟所選檔案：%1</translation>
-        </message>
-        <message>
             <source>Could not pin selected files to screen</source>
             <translation>無法將所選檔案固定到螢幕</translation>
         </message>
@@ -1014,7 +1026,16 @@ Expected location: %1</source>
             <translation>更新助手缺失或沒有回應，Snow Shot 無法驗證安裝狀態。請使用完整安裝包重新安裝，或將更新助手還原到主程式所在目錄後再試
 
 預期位置：%1</translation>
+    </context>
+    <context>
+        <name>snow_shot::presentation::RadialMenuPopup</name>
+        <message>
+            <source>Cancel</source>
+            <translation>取消</translation>
         </message>
+        <message>
+            <source>Wheel menu</source>
+            <translation>輪盤選單</translation>
     </context>
     <context>
         <name>snow_shot::presentation::SystemTrayController</name>

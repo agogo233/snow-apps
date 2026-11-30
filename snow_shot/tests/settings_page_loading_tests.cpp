@@ -1,3 +1,4 @@
+#include "../src/presentation/radialmenu/radialmenurenderer.h"
 #include "snow_shot/presentation/components/settingspagewidget.h"
 #include "snow_shot/presentation/components/formfields.h"
 #include "snow_shot/presentation/components/pathinput.h"
@@ -13,6 +14,7 @@
 #include "snow_shot/presentation/styles/thememanager.h"
 #include "snow_shot/presentation/screenshotclipboardcontent.h"
 #include "snow_shot/storage/applicationstorage.h"
+#include "snow_shot/storage/configurationarchive.h"
 #include "widgets/scroll_area.h"
 #include "widgets/color_picker.h"
 #include "widgets/select.h"
@@ -22,6 +24,7 @@
 #include <QLineEdit>
 #include "widgets/switch.h"
 #include "widgets/button.h"
+#include "antd_icons.h"
 #include "widgets/checkbox.h"
 #include "snow_shot/presentation/components/sectionheaderwidget.h"
 #include "snow_shot/storage/configurationschema.h"
@@ -31,6 +34,8 @@
 
 #include <QApplication>
 #include <QDir>
+#include <QDragEnterEvent>
+#include <QDropEvent>
 #include <QEvent>
 #include <QFontDatabase>
 #include <QFileDialog>
@@ -38,13 +43,17 @@
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QLabel>
+#include <QMimeData>
+#include <QMouseEvent>
 #include <QVBoxLayout>
 #include <QMap>
 #include <QProxyStyle>
 #include <QResizeEvent>
 #include <QPixmap>
+#include <QPainter>
 #include <QPalette>
 #include <QPointer>
+#include <QScrollArea>
 #include <QScrollBar>
 #include <QSet>
 #include <QTemporaryDir>
@@ -839,6 +848,97 @@ void scrollingLoadsSections(const settings::SettingsRegistry& registry,
     require(bar->value() <= bar->maximum(), "resize preserves a valid scroll position");
 }
 
+void cloudSettingsSyncControls(const settings::SettingsRegistry& registry,
+                               settings::SettingsRuntimeSession& session) {
+    SettingsPageWidget page(registry, QStringLiteral("files-history"), session);
+    page.resize(880, 620);
+    int settingsChecks = 0;
+    int manualChecks = 0;
+    settings::SettingsLocation destination;
+    QObject::connect(&session, &settings::SettingsRuntimeSession::cloudSettingsSyncCheckRequested,
+                     &page, [&] { ++settingsChecks; });
+    QObject::connect(&session, &settings::SettingsRuntimeSession::cloudSettingsSyncRequested, &page,
+                     [&] { ++manualChecks; });
+    QObject::connect(&page, &SettingsPageWidget::commandRequested, &page,
+                     [&](const settings::SettingsCommand& command) {
+                         if (command.kind == settings::SettingsCommandKind::Navigate)
+                             destination = command.location;
+                     });
+    page.show();
+    page.reveal({page.pageId(), QStringLiteral("storage-status"),
+                 QStringLiteral("storage.cloud-settings-sync")});
+    drainEvents();
+    require(settingsChecks == 1, "opening Settings requests a background check");
+    auto* button =
+        page.findChild<adqt::widgets::AdButton*>(QStringLiteral("settings-cloud-settings-sync"));
+    require(button && button->text() == u"Sign in to sync settings",
+            "the signed-out row asks the user to sign in");
+    require(button->iconRef() == adqt::icons::antd::outlined::Login(),
+            "the signed-out row shows the login icon");
+    button->click();
+    require(destination.pageId == u"account", "the signed-out row opens the account page");
+
+    session.setCloudSettingsSyncState({true, true, {}});
+    require(button->text() == u"Settings", "the signed-in row opens sync settings");
+    require(button->iconRef() == adqt::icons::antd::outlined::Setting(),
+            "signing in switches the row to the settings icon");
+    button->click();
+    drainEvents();
+    auto* dialog = page.findChild<adqt::widgets::AdModal*>(
+        QStringLiteral("settings-cloud-settings-sync-dialog"));
+    require(dialog && dialog->isOpen() && !dialog->footerVisible(),
+            "the sync dialog contains only its controls and the standard close button");
+    auto* body = dialog->contentWidget();
+    auto* enabled = body->findChild<adqt::widgets::AdSwitch*>(
+        QStringLiteral("settings-cloud-settings-sync-enabled"));
+    auto* manual = body->findChild<adqt::widgets::AdButton*>(
+        QStringLiteral("settings-cloud-settings-sync-now"));
+    auto* last =
+        body->findChild<QLabel*>(QStringLiteral("settings-cloud-settings-sync-last-success"));
+    require(enabled && enabled->isChecked() && manual && manual->isEnabled() && last &&
+                last->text() == u"Last sync: Not synced yet",
+            "the dialog reflects enabled sync before the first success");
+    require(manual->iconRef() == adqt::icons::antd::outlined::CloudSync(),
+            "the manual sync button shows the cloud sync icon");
+    require(last->geometry().right() < manual->geometry().left() &&
+                qAbs(last->geometry().center().y() - manual->geometry().center().y()) <= 1,
+            "manual sync appears to the right of the last sync text on the same row");
+    manual->click();
+    require(manualChecks == 1 && dialog->isOpen(), "manual sync leaves the settings dialog open");
+
+    const auto success = QDateTime::fromString(QStringLiteral("2026-09-03T08:30:00Z"), Qt::ISODate);
+    auto& language = snow_shot::presentation::LanguageManager::instance();
+    const auto localizedTime = [&] {
+        return language.currentLocale().toString(success.toLocalTime(), QLocale::ShortFormat);
+    };
+    const QString expectedLastSync = QStringLiteral("Last sync: %1").arg(localizedTime());
+    session.setCloudSettingsSyncState({true, true, success});
+    require(last->text() == expectedLastSync, "the dialog displays the localized last sync time");
+    QObject::connect(&session, &settings::SettingsRuntimeSession::cloudSettingsSyncEnabledRequested,
+                     &page,
+                     [&](bool next) { session.setCloudSettingsSyncState({true, next, success}); });
+    enabled->click();
+    require(!enabled->isChecked() && !manual->isEnabled() && last->text() == expectedLastSync,
+            "pausing disables manual sync and preserves the last successful time");
+    enabled->click();
+    require(enabled->isChecked() && manual->isEnabled(), "resuming enables manual sync");
+    require(language.setLanguage(QStringLiteral("zh_CN")), "switch the open dialog to Chinese");
+    drainEvents();
+    require(last->text() == QStringLiteral("上次同步：%1").arg(localizedTime()) &&
+                manual->text() == u"立即同步",
+            "the open dialog retranslates the last sync text and button");
+    require(language.setLanguage(QStringLiteral("en_US")), "restore English settings labels");
+    drainEvents();
+    session.setCloudSettingsSyncState({});
+    drainEvents();
+    require(button->text() == u"Sign in to sync settings" &&
+                !page.findChild<adqt::widgets::AdModal*>(
+                    QStringLiteral("settings-cloud-settings-sync-dialog")),
+            "sign-out closes the previous account's settings dialog");
+    require(button->iconRef() == adqt::icons::antd::outlined::Login(),
+            "signing out restores the login icon");
+}
+
 void deferredSections(const settings::SettingsRegistry& registry,
                       settings::SettingsRuntimeSession& session) {
     SettingsPageWidget page(registry, QStringLiteral("screenshots"), session);
@@ -1480,6 +1580,38 @@ class SettingsTestShortcutBackend final : public snow_shot::presentation::Global
     void unregisterShortcut(int) override {}
 };
 
+void pinWindowShortcutSettings(const settings::SettingsRegistry& registry) {
+    using namespace snow_shot::presentation;
+    constexpr auto action = GlobalShortcutAction::ScreenshotPinWindowToScreen;
+    GlobalShortcutManager shortcuts(std::make_unique<SettingsTestShortcutBackend>(), nullptr,
+                                    [] { return false; });
+    settings::BuiltInSettingsBackend backend(shortcuts);
+    settings::SettingsRuntimeSession session(registry, backend);
+    SettingsPageWidget page(registry, QStringLiteral("global-hotkeys"), session);
+    page.resize(880, 760);
+    page.show();
+    page.reveal({QStringLiteral("global-hotkeys"), QStringLiteral("screenshot"),
+                 QStringLiteral("quick.screenshot-pin-window-to-screen")});
+    drainEvents();
+    auto* row = page.findChild<ShortcutKeyRow*>(
+        QStringLiteral("settings-item-quick-screenshot-pin-window-to-screen"));
+    require(row != nullptr, "Global shortcuts must show the Pin window to screen row");
+    auto* button = row->findChild<adqt::widgets::AdButton*>(QStringLiteral("shortcutKeyButton"));
+    require(button && button->text() == QStringLiteral("Not set"),
+            "the window pin shortcut must show Not set with a fresh configuration");
+
+    const snow_shot::shortcuts::ShortcutBindingList bindings{QStringLiteral("Ctrl+Alt+F12")};
+    const snow_shot::storage::ShortcutSettings stored;
+    require(session.applyShortcuts(action, bindings) &&
+                stored.screenshotPinWindowToScreen() == bindings &&
+                button->text() != QStringLiteral("Not set"),
+            "the global window pin shortcut can be assigned, displayed, and persisted");
+    require(session.reset(settings::SettingsSectionReset::ScreenshotShortcuts) &&
+                stored.screenshotPinWindowToScreen().isEmpty() &&
+                button->text() == QStringLiteral("Not set"),
+            "resetting Screenshot shortcuts restores the unset window pin shortcut");
+}
+
 void selectedImagesSettings(const settings::SettingsRegistry& registry) {
     using namespace snow_shot::presentation;
     constexpr auto action = GlobalShortcutAction::StitchSelectedImages;
@@ -1682,6 +1814,39 @@ void skinControlsCommitAndRetranslate(const settings::SettingsRegistry& registry
                 session.reset(settings::SettingsSectionReset::Skin),
             "skin controls must restore English and the independent Skin defaults");
 }
+void inputSettingsPanelsNavigate(const settings::SettingsRegistry& registry,
+                                 settings::SettingsRuntimeSession& session) {
+    const QString shortcuts = QStringLiteral("shortcuts-mouse");
+    const QString mouse = QStringLiteral("mouse-operations");
+    for (const QString& pageId : {shortcuts, mouse}) {
+        SettingsPageWidget page(registry, pageId, session);
+        page.resize(880, 760);
+        page.show();
+        drainEvents();
+        auto* panel = page.findChild<QWidget*>(QStringLiteral("settings-related-") + pageId);
+        require(panel && panel->isVisible(), "both input settings pages show related settings");
+
+        settings::SettingsLocation destination;
+        QObject::connect(&page, &SettingsPageWidget::commandRequested, &page,
+                         [&](const settings::SettingsCommand& command) {
+                             require(command.kind == settings::SettingsCommandKind::Navigate,
+                                     "input settings links issue navigation commands");
+                             destination = command.location;
+                         });
+        for (const QString& target :
+             {pageId == shortcuts ? mouse : shortcuts, QStringLiteral("global-hotkeys"),
+              QStringLiteral("global-mouse")}) {
+            auto* link = panel->findChild<adqt::widgets::AdButton*>(
+                QStringLiteral("settings-link-%1-%2").arg(pageId, target));
+            require(link && link->isVisible() && !link->text().isEmpty(),
+                    "the panel links to the other input page and both global input pages");
+            link->click();
+            require(destination == settings::SettingsLocation{target, {}, {}},
+                    "each input settings link opens the intended page");
+        }
+    }
+}
+
 void relatedSettingsLayoutAndKeyboard(const settings::SettingsRegistry& registry,
                                       settings::SettingsRuntimeSession& session) {
     using snow_shot::presentation::styles::ThemeMode;
@@ -2078,6 +2243,258 @@ void floatingToolbarDropSetting(const settings::SettingsRegistry& registry,
             "reset restores Pin to screen in storage and the dropdown");
 }
 
+void customizeWheelMenu(const settings::SettingsRegistry& registry,
+                        settings::SettingsRuntimeSession& session) {
+    namespace radial = snow_shot::presentation::radial;
+    namespace storage = snow_shot::storage;
+    const auto field = QStringLiteral("wheel-menu.layout");
+    const auto key = storage::radialMenuLayoutKey();
+    const auto addedTool = QStringLiteral("global_shortcuts/screenshot_ocr_copy");
+    const auto replacement = QStringLiteral("global_shortcuts/screenshot_focused_window");
+    const storage::RadialMenuSettings preferences;
+    const auto defaults = storage::defaultRadialMenuLayout();
+    auto& applicationStorage = storage::ApplicationStorage::instance();
+    auto& store = applicationStorage.configuration();
+    const auto floatingKey = QStringLiteral("floating_toolbar/layout");
+    const auto initialToolbar = store.value(floatingKey);
+
+    SettingsPageWidget page(registry, QStringLiteral("desktop-tools"), session);
+    page.resize(880, 760);
+    page.show();
+    page.reveal({page.pageId(), QStringLiteral("floating-toolbar"),
+                 QStringLiteral("interface.floating-toolbar.editor")});
+    drainEvents();
+    auto* zone = page.findChild<QWidget*>(QStringLiteral("settings-floating-toolbar-hidden-zone"));
+    auto* toolbarPreview =
+        page.findChild<QScrollArea*>(QStringLiteral("settings-floating-toolbar-preview-scroll"));
+    require(zone && toolbarPreview && toolbarPreview->widget() &&
+                toolbarPreview->widget()->graphicsEffect(),
+            "the expanded floating-toolbar preview keeps its shadow");
+    QSet<int> rows;
+    for (const auto* button :
+         zone->findChildren<adqt::widgets::AdButton*>(QString(), Qt::FindDirectChildrenOnly)) {
+        require(zone->rect().contains(button->geometry()), "each hidden action fits its row");
+        rows.insert(button->y());
+    }
+    require(rows.size() > 1, "the expanded hidden tools wrap across rows");
+    constexpr auto floatingKind = storage::ScreenshotToolbarLayoutKind::FloatingTools;
+    const auto oldToolbar = session.toolbarLayout(floatingKind);
+    storage::ScreenshotToolbarLayout expandedToolbar;
+    for (const auto& id : storage::floatingToolbarItemIds())
+        expandedToolbar.positions.push_back({id});
+    require(session.applyToolbarLayout(floatingKind, expandedToolbar),
+            "place every available action on the toolbar");
+    drainEvents();
+    require(toolbarPreview->horizontalScrollBar()->maximum() > 0 &&
+                session.applyToolbarLayout(floatingKind, oldToolbar),
+            "the preview scrolls to positions beyond its viewport");
+
+    page.reveal({page.pageId(), QStringLiteral("wheel-menu"), field});
+    drainEvents();
+    auto* preview = page.findChild<QWidget*>(QStringLiteral("settings-wheel-menu-preview"));
+    auto* hidden = page.findChild<QWidget*>(QStringLiteral("settings-wheel-menu-hidden-zone"));
+    auto* previewStage =
+        page.findChild<QWidget*>(QStringLiteral("settings-wheel-menu-preview-stage"));
+    auto* toolbarStage =
+        page.findChild<QWidget*>(QStringLiteral("settings-floating-toolbar-preview-stage"));
+    auto* instruction = page.findChild<QLabel*>(QStringLiteral("settings-wheel-menu-instruction"));
+    auto* title = page.findChild<QLabel*>(QStringLiteral("settings-wheel-menu-hidden-title"));
+    auto* toolbarTitle =
+        page.findChild<QLabel*>(QStringLiteral("settings-floating-toolbar-hidden-title"));
+    auto* hiddenSection =
+        page.findChild<QWidget*>(QStringLiteral("settings-wheel-menu-hidden-section"));
+    require(preview && hidden && preview->isVisible() &&
+                hidden->accessibleName() == QStringLiteral("Hidden wheel menu tools"),
+            "the wheel editor is reachable from its section");
+    require(!preview->graphicsEffect(), "the preview has no shadow, like the runtime wheel");
+    require(previewStage && toolbarStage && instruction && title && toolbarTitle && hiddenSection &&
+                previewStage->isAncestorOf(preview) &&
+                previewStage->layout()->contentsMargins() ==
+                    toolbarStage->layout()->contentsMargins() &&
+                previewStage->geometry().bottom() < instruction->y() &&
+                instruction->geometry().bottom() < hiddenSection->y() &&
+                instruction->alignment() == Qt::AlignHCenter &&
+                title->text() == toolbarTitle->text() && title->font() == toolbarTitle->font(),
+            "the wheel editor shares the toolbar preview spacing, visual order and heading style");
+    const auto hiddenButton = [](QWidget* parent, const QString& prefix, const QString& id) {
+        return parent->findChild<adqt::widgets::AdButton*>(
+            QStringLiteral("%1-item-%2").arg(prefix, id));
+    };
+    const auto* wheelButton =
+        hiddenButton(hidden, QStringLiteral("settings-wheel-menu"), addedTool);
+    const auto* toolbarButton =
+        hiddenButton(zone, QStringLiteral("settings-floating-toolbar"), addedTool);
+    require(wheelButton && toolbarButton && wheelButton->size() == toolbarButton->size() &&
+                wheelButton->iconSize() == toolbarButton->iconSize() &&
+                wheelButton->buttonStyle() == toolbarButton->buttonStyle() &&
+                wheelButton->accessibleName() == wheelButton->toolTip(),
+            "the wheel uses the same accessible icon buttons as the floating toolbar");
+    rows.clear();
+    for (const auto* button :
+         hidden->findChildren<adqt::widgets::AdButton*>(QString(), Qt::FindDirectChildrenOnly)) {
+        if (!button->isHidden()) {
+            require(hidden->rect().contains(button->geometry()), "each hidden wheel tool fits");
+            rows.insert(button->y());
+        }
+    }
+    require(rows.size() > 1, "hidden wheel tools wrap beneath the preview");
+
+    const radial::Layout geometry{preview->width() * 0.5 - 1};
+    radial::Renderer renderer;
+    renderer.prepare(
+        geometry, defaults,
+        snow_shot::presentation::styles::ThemeManager::instance().themeColorScheme(),
+        preview->font(), preview->devicePixelRatioF(),
+        session.integerValue(settings::SettingsIntegerBinding::ScreenshotDelaySeconds));
+    const auto checkAppearance = [&](radial::Highlight highlight, const char* message) {
+        const auto actual = preview->grab().toImage();
+        QImage expected(actual.size(), QImage::Format_ARGB32_Premultiplied);
+        expected.setDevicePixelRatio(actual.devicePixelRatio());
+        expected.fill(Qt::transparent);
+        QPainter painter(&expected);
+        renderer.paint(painter, highlight);
+        painter.end();
+        int opaque = 0;
+        int matching = 0;
+        for (int y = 0; y < expected.height(); ++y) {
+            for (int x = 0; x < expected.width(); ++x) {
+                const auto pixel = expected.pixel(x, y);
+                // The preview is composited onto its settings card.
+                if (qAlpha(pixel) == 255) {
+                    ++opaque;
+                    matching += pixel == actual.pixel(x, y);
+                }
+            }
+        }
+        require(opaque > 0 && matching >= opaque * 99 / 100, message);
+    };
+    QEvent leave(QEvent::Leave);
+    QCoreApplication::sendEvent(preview, &leave);
+    checkAppearance({}, "the idle wheel preview uses the same faces, icons and cancel caption");
+    const auto hovered = geometry.itemCenter(0);
+    QMouseEvent hover(QEvent::MouseMove, hovered, preview->mapToGlobal(hovered), Qt::NoButton,
+                      Qt::NoButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(preview, &hover);
+    checkAppearance({.hovered = 0}, "pointer hover reuses the popup sector highlight and caption");
+    const auto global = preview->mapToGlobal(hovered);
+    QMouseEvent press(QEvent::MouseButtonPress, hovered, global, Qt::LeftButton, Qt::LeftButton,
+                      Qt::NoModifier);
+    QCoreApplication::sendEvent(preview, &press);
+    checkAppearance({.hovered = 0, .pressed = true}, "the preview uses the popup's pressed style");
+    QMouseEvent release(QEvent::MouseButtonRelease, hovered, global, Qt::LeftButton, Qt::NoButton,
+                        Qt::NoModifier);
+    QCoreApplication::sendEvent(preview, &release);
+    {
+        QMimeData mime;
+        mime.setData(QStringLiteral("application/x-snow-shot-wheel-tool"),
+                     QByteArray("-1\n") + addedTool.toUtf8());
+        const auto target = geometry.itemCenter(15);
+        QDragEnterEvent enter(target, Qt::MoveAction, &mime, Qt::LeftButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(preview, &enter);
+        require(enter.isAccepted(), "an empty outer sector accepts drag tracking");
+        checkAppearance({.hovered = 15, .allowEmpty = true},
+                        "empty drop targets use the normal wheel highlight and ring fade");
+        QDragLeaveEvent dragLeave;
+        QCoreApplication::sendEvent(preview, &dragLeave);
+        checkAppearance({}, "drag leave restores the idle preview");
+    }
+
+    const auto isHidden = [hidden, hiddenButton](const QString& id) {
+        const auto* button = hiddenButton(hidden, QStringLiteral("settings-wheel-menu"), id);
+        return button && !button->isHidden();
+    };
+    const auto drop = [](QWidget* target, QPointF position, int source, const QString& id) {
+        QMimeData mime;
+        mime.setData(QStringLiteral("application/x-snow-shot-wheel-tool"),
+                     QByteArray::number(source) + '\n' + id.toUtf8());
+        QDragEnterEvent enter(position, Qt::MoveAction, &mime, Qt::LeftButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(target, &enter);
+        QDropEvent event(position, Qt::MoveAction, &mime, Qt::LeftButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(target, &event);
+        return event.isAccepted();
+    };
+    require(isHidden(addedTool) && !isHidden(defaults[2]) && preferences.layout() == defaults,
+            "unassigned actions appear alongside the default wheel assignments");
+    require(!drop(preview, geometry.center(), -1, addedTool) && preferences.layout() == defaults,
+            "the center cannot accept a tool");
+    require(drop(preview, geometry.itemCenter(15), -1, addedTool) &&
+                preferences.layout()[15] == addedTool && !isHidden(addedTool),
+            "assign a hidden tool to an exact outer sector");
+    require(drop(preview, geometry.itemCenter(13), 15, addedTool) &&
+                preferences.layout()[13] == addedTool && preferences.layout()[15].isEmpty(),
+            "moving to an empty sector clears the original sector");
+    require(drop(preview, geometry.itemCenter(2), 13, addedTool) &&
+                preferences.layout()[13] == defaults[2] && preferences.layout()[2] == addedTool,
+            "two assigned tools swap sectors");
+    require(drop(preview, geometry.itemCenter(2), -1, replacement) && isHidden(addedTool) &&
+                !isHidden(replacement) && preferences.layout()[2] == replacement &&
+                preferences.layout()[13] == defaults[2],
+            "a hidden tool replaces the destination and returns the displaced tool to the list");
+    require(!drop(preview, geometry.itemCenter(10), 2, addedTool),
+            "a stale drag cannot move a tool from its previous position");
+    require(drop(hidden, QPointF(10, 10), 2, replacement) && isHidden(replacement),
+            "a wheel tool can be dropped back into the hidden list");
+    const auto saved = preferences.layout();
+    auto expected = defaults;
+    expected[13] = defaults[2];
+    expected[2].clear();
+    require(saved == expected && store.value(floatingKey) == initialToolbar,
+            "hiding leaves a gap and changes only the wheel layout");
+
+    store.suspendWrites(true);
+    require(!drop(preview, geometry.itemCenter(9), -1, addedTool) &&
+                session.state(field).phase == settings::SettingsWritePhase::Rejected &&
+                preferences.layout() == saved && isHidden(addedTool),
+            "rejected writes restore the accepted layout in the editor");
+    store.suspendWrites(false);
+    require(applicationStorage.flushNow().success, "persist the edited wheel layout");
+    const storage::ConfigurationStore reloaded(
+        QDir(applicationStorage.configurationDirectory()).filePath(QStringLiteral("config.json")),
+        true, false);
+    const auto persisted = storage::radialMenuLayoutToJson(saved);
+    require(reloaded.value(key) == persisted, "a reload preserves the exact sector positions");
+
+    QTemporaryDir backup;
+    const auto archive = backup.filePath(QStringLiteral("settings.zip"));
+    require(storage::ConfigurationArchive::write(archive, store.snapshot(),
+                                                 storage::ConfigurationSchema::currentVersion())
+                .isEmpty(),
+            "write a backup with the customized wheel");
+    const auto imported = storage::ConfigurationArchive::read(archive);
+    require(imported.isValid() && imported.values.value(key) == persisted,
+            "the layout round-trips through a configuration archive");
+    require(session.reset(settings::SettingsSectionReset::RadialMenu) &&
+                preferences.layout() == defaults && !isHidden(defaults[2]) &&
+                store.value(floatingKey) == initialToolbar,
+            "wheel section reset restores its exact defaults");
+
+    constexpr auto delayBinding = settings::SettingsIntegerBinding::ScreenshotDelaySeconds;
+    const int oldDelay = session.integerValue(delayBinding);
+    const int newDelay = oldDelay == 7 ? 8 : 7;
+    const auto delayPosition = geometry.itemCenter(1);
+    QMouseEvent hoverDelay(QEvent::MouseMove, delayPosition, preview->mapToGlobal(delayPosition),
+                           Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(preview, &hoverDelay);
+    const auto beforeDelayChange = preview->grab().toImage();
+    require(session.applyIntegerValue(delayBinding, newDelay), "change the mounted preview delay");
+    require(preview->grab().toImage() != beforeDelayChange,
+            "the visible delay caption changes in the mounted preview");
+
+    require(drop(hidden, QPointF(10, 10), 1, defaults[1]), "hide the delayed screenshot tool");
+    const auto* hiddenDelay =
+        hiddenButton(hidden, QStringLiteral("settings-wheel-menu"), defaults[1]);
+    const auto* delayTool = settings::builtInShortcutTool(
+        snow_shot::presentation::GlobalShortcutAction::ScreenshotDelay);
+    require(hiddenDelay && delayTool && hiddenDelay->toolTip() == delayTool->title(newDelay),
+            "the hidden tool shows the updated delay");
+    require(session.applyIntegerValue(delayBinding, oldDelay) &&
+                hiddenDelay->toolTip() == delayTool->title(oldDelay) &&
+                hiddenDelay->accessibleName() == hiddenDelay->toolTip(),
+            "a subsequent delay change updates the hidden tooltip and accessible name");
+    require(session.reset(settings::SettingsSectionReset::RadialMenu),
+            "restore the delayed screenshot sector");
+}
+
 void catalogResetsPreserveOtherSections(settings::SettingsRuntimeSession& session) {
     using Reset = settings::SettingsSectionReset;
     using Schema = snow_shot::storage::ConfigurationSchema;
@@ -2109,6 +2526,58 @@ void catalogResetsPreserveOtherSections(settings::SettingsRuntimeSession& sessio
                     "a section reset restores its defaults and preserves neighboring sections");
     }
 }
+
+void unavailableLanguageImport(settings::BuiltInSettingsBackend& backend,
+                               const QString& archivePath) {
+    namespace storage = snow_shot::storage;
+    auto& configuration = storage::ApplicationStorage::instance().configuration();
+    const QString languageKey = QStringLiteral("interface/language");
+    const QString delayKey = QStringLiteral("screenshot/delay_seconds");
+    const auto previous = configuration.snapshot();
+    auto values = previous;
+    values.insert(languageKey, QStringLiteral("fr_FR"));
+    values.insert(delayKey, 7);
+    require(storage::ConfigurationArchive::write(
+                archivePath, values, storage::ConfigurationStore::currentSchemaVersion())
+                .isEmpty(),
+            "write an archive requesting an unavailable language");
+
+    bool finished = false;
+    bool succeeded = false;
+    bool languageImported = false;
+    QString error;
+    const auto result = QObject::connect(
+        &backend, &settings::SettingsBackend::actionFinished, &backend,
+        [&](settings::SettingsActionBinding binding, bool success, const QString& message) {
+            if (binding == settings::SettingsActionBinding::ImportConfiguration) {
+                finished = true;
+                succeeded = success;
+                error = message;
+            }
+        });
+    const auto committed = QObject::connect(
+        &configuration, &storage::ConfigurationStore::valuesCommitted, &backend,
+        [&](storage::ConfigurationWriteOrigin origin, const auto&, const auto& changes) {
+            if (origin == storage::ConfigurationWriteOrigin::Import &&
+                changes.contains(languageKey))
+                languageImported = true;
+        });
+    require(
+        backend.triggerAction(settings::SettingsActionBinding::ImportConfiguration, archivePath),
+        "open the archive through the settings backend");
+    drainEvents();
+    QObject::disconnect(result);
+    QObject::disconnect(committed);
+    require(finished && !succeeded && error.contains(QStringLiteral("fr_FR")) &&
+                !languageImported &&
+                configuration.value(languageKey) == previous.value(languageKey) &&
+                snow_shot::presentation::LanguageManager::instance().languagePreference() ==
+                    previous.value(languageKey).toString(),
+            "reject the unavailable language and keep the stored and active preference");
+    require(configuration.value(delayKey).toInt() == 7 &&
+                configuration.setValue(delayKey, previous.value(delayKey)),
+            "the import still applies an unrelated preference");
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -2133,6 +2602,11 @@ int main(int argc, char** argv) {
     settings::BuiltInSettingsBackend backend(shortcuts);
     const auto registry = settings::buildBuiltInSettingsRegistry();
     settings::SettingsRuntimeSession session(registry, backend);
+    if (application.arguments().contains(QStringLiteral("--cloud-settings-sync-only"))) {
+        cloudSettingsSyncControls(registry, session);
+        storage.shutdown();
+        return 0;
+    }
     if (application.arguments().contains(QStringLiteral("--shutter-sound-only"))) {
         shutterSoundSelection(registry, session);
         storage.shutdown();
@@ -2174,6 +2648,11 @@ int main(int argc, char** argv) {
         storage.shutdown();
         return 0;
     }
+    if (application.arguments().contains(QStringLiteral("--wheel-menu-only"))) {
+        customizeWheelMenu(registry, session);
+        storage.shutdown();
+        return 0;
+    }
     if (application.arguments().contains(QStringLiteral("--pinned-text-colors-only"))) {
         pinnedTextColorsFollowApplicationPalette(registry, session);
         storage.shutdown();
@@ -2181,6 +2660,11 @@ int main(int argc, char** argv) {
     }
     if (application.arguments().contains(QStringLiteral("--stitch-selected-images-only"))) {
         selectedImagesSettings(registry);
+        storage.shutdown();
+        return 0;
+    }
+    if (application.arguments().contains(QStringLiteral("--pin-window-shortcut-only"))) {
+        pinWindowShortcutSettings(registry);
         storage.shutdown();
         return 0;
     }
@@ -2206,6 +2690,7 @@ int main(int argc, char** argv) {
         return 0;
     }
     if (application.arguments().contains(QStringLiteral("--navigation-only"))) {
+        inputSettingsPanelsNavigate(registry, session);
         relatedSettingsLayoutAndKeyboard(registry, session);
         reorganizedSettingsPreserveIndependentState(registry, session);
         pinnedSettingsGroups(registry, session);
@@ -2225,6 +2710,8 @@ int main(int argc, char** argv) {
         storage.shutdown();
         return 0;
     }
+    unavailableLanguageImport(backend,
+                              QDir(temporary.path()).filePath(QStringLiteral("language.zip")));
     deferredSections(registry, session);
     settingsRowsHaveOnlySectionSpacing(registry, session);
     deferredStateAndKeyboard(registry, session);
@@ -2232,6 +2719,7 @@ int main(int argc, char** argv) {
     unchangedPresentation(registry, session);
     skinControlsCommitAndRetranslate(registry, session);
     selectedImagesSettings(registry);
+    pinWindowShortcutSettings(registry);
     storage.shutdown();
     return 0;
 }
