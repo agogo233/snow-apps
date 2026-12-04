@@ -43,6 +43,7 @@ pub struct NativeRecordingConfig {
     pub execution: ExportExecutionMode,
     pub audio: Option<AudioStreamConfig>,
     pub audio_mode: crate::RecordingAudioMode,
+    pub audio_bitrate_kbps: u16,
     pub effects: NativeEffectsConfig,
     pub webcam: Option<snow_webcam::Config>,
 }
@@ -90,6 +91,7 @@ pub struct NativeRecordingSession {
     last_composition: Option<CompositionRevision>,
     cpu_pixels: snow_memory::RasterBuffer,
     accepted_transform: Option<DesktopTransform>,
+    accepted_follow_sample: Option<snow_media::follow_mouse::FollowSample>,
     geometry_changes: Vec<(u64, DesktopTransform)>,
     interruptions: Vec<(u64, String)>,
     cpu_readbacks: u64,
@@ -240,7 +242,11 @@ impl NativeRecordingSession {
                     } else {
                         crate::RecordingAudioMode::Mixed
                     };
-                    mode.tracks(audio.system.enabled, audio.microphone.enabled, 192)
+                    mode.tracks(
+                        audio.system.enabled,
+                        audio.microphone.enabled,
+                        config.audio_bitrate_kbps,
+                    )
                 })
                 .unwrap_or_default(),
         };
@@ -313,6 +319,7 @@ impl NativeRecordingSession {
             native,
             interrupted: false,
             accepted_transform: None,
+            accepted_follow_sample: None,
             geometry_changes: Vec::new(),
             interruptions: Vec::new(),
             cpu_readbacks: 0,
@@ -707,6 +714,7 @@ impl NativeRecordingSession {
         }
         self.last_composition = Some(composition);
         self.accepted_transform = Some(frame.transform);
+        self.accepted_follow_sample = frame.follow_sample;
         Ok(NativeRecordingEvent::Frame { pts })
     }
     fn prepare_finish(&mut self) -> Result<u64> {

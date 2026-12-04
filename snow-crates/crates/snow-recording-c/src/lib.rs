@@ -1,5 +1,6 @@
 #![allow(clippy::missing_safety_doc)]
 use snow_audio_recorder::{AudioControlHandle, AudioLevelsSnapshot, AudioMonitor, AudioSourceKind};
+use snow_capture::error::FirstFrameTimeoutKind;
 mod clip;
 mod deferred;
 #[cfg(test)]
@@ -24,7 +25,60 @@ use std::path::PathBuf;
 use std::ptr;
 use std::sync::atomic::{AtomicUsize, Ordering};
 thread_local! {
-    static LAST_ERROR: RefCell<CString> = RefCell::new(CString::new("").expect("empty string is valid C string"));
+    static LAST_ERROR: RefCell<LastRecordingError> = RefCell::new(LastRecordingError::default());
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SnowRecordingErrorStatus {
+    Other = 0,
+    FirstFrameTimeout = 1,
+    BlockingFirstFrameTimeout = 2,
+}
+
+struct LastRecordingError {
+    message: CString,
+    status: SnowRecordingErrorStatus,
+    audio: Option<(u32, u32, CString)>,
+}
+
+impl Default for LastRecordingError {
+    fn default() -> Self {
+        Self {
+            message: CString::default(),
+            status: SnowRecordingErrorStatus::Other,
+            audio: None,
+        }
+    }
+}
+
+#[repr(C)]
+pub struct SnowRecordingAudioInputError {
+    system: u32,
+    microphone: u32,
+    saved_file_utf8: *const c_char,
+}
+
+/// Strings remain valid until the next recording error update on this thread.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn snow_recording_last_audio_input_error(
+    out: *mut SnowRecordingAudioInputError,
+) -> u8 {
+    let Some(out) = (unsafe { out.as_mut() }) else {
+        return 0;
+    };
+    LAST_ERROR.with(|slot| {
+        let error = slot.borrow();
+        let Some((system, microphone, path)) = &error.audio else {
+            return 0;
+        };
+        *out = SnowRecordingAudioInputError {
+            system: *system,
+            microphone: *microphone,
+            saved_file_utf8: path.as_ptr(),
+        };
+        1
+    })
 }
 
 fn sanitize_cstring(value: impl AsRef<str>) -> CString {
@@ -40,14 +94,57 @@ fn sanitize_cstring(value: impl AsRef<str>) -> CString {
 
 fn set_last_error(error: impl ToString) {
     LAST_ERROR.with(|slot| {
-        *slot.borrow_mut() = sanitize_cstring(error.to_string());
+        slot.replace(LastRecordingError {
+            message: sanitize_cstring(error.to_string()),
+            ..Default::default()
+        })
+    });
+}
+
+fn set_recording_error(error: ScreenRecorderError) {
+    let status = match error.first_frame_timeout_kind() {
+        Some(FirstFrameTimeoutKind::Exhausted) => SnowRecordingErrorStatus::FirstFrameTimeout,
+        Some(FirstFrameTimeoutKind::BlockingCall) => {
+            SnowRecordingErrorStatus::BlockingFirstFrameTimeout
+        }
+        None => SnowRecordingErrorStatus::Other,
+    };
+    let audio = if let ScreenRecorderError::AudioInput(failure) = &error {
+        use snow_screen_recorder::AudioInputIssue;
+        let code = |issue| match issue {
+            None => 0,
+            Some(AudioInputIssue::PermissionDenied) => 1,
+            Some(AudioInputIssue::Unavailable) => 2,
+            Some(AudioInputIssue::TimedOut) => 3,
+        };
+        Some((
+            code(failure.system),
+            code(failure.microphone),
+            failure
+                .saved_path
+                .as_ref()
+                .map(|p| sanitize_cstring(p.to_string_lossy()))
+                .unwrap_or_default(),
+        ))
+    } else {
+        None
+    };
+    LAST_ERROR.with(|slot| {
+        slot.replace(LastRecordingError {
+            message: sanitize_cstring(error.to_string()),
+            status,
+            audio,
+        })
     });
 }
 
 fn clear_last_error() {
-    LAST_ERROR.with(|slot| {
-        *slot.borrow_mut() = CString::new("").expect("empty string is valid C string");
-    });
+    LAST_ERROR.with(|slot| slot.replace(LastRecordingError::default()));
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn snow_recording_last_error_status() -> SnowRecordingErrorStatus {
+    LAST_ERROR.with(|slot| slot.borrow().status)
 }
 
 // Live meters and the current recording backend also use this entry point
@@ -58,6 +155,17 @@ pub extern "C" fn snow_recording_macos_set_microphone_diagnostic_callback(
     callback: Option<snow_macos::microphone::MicrophoneDiagnosticCallback>,
 ) {
     snow_macos::microphone::set_diagnostic_callback(callback);
+}
+
+fn parse_output_format(value: u32) -> Result<ExportFormat, String> {
+    match value {
+        0 => Ok(ExportFormat::Mp4),
+        1 => Ok(ExportFormat::Gif),
+        2 => Ok(ExportFormat::Apng),
+        3 => Ok(ExportFormat::Webp),
+        4 => Ok(ExportFormat::M4a),
+        _ => Err(format!("invalid direct recording output format: {value}")),
+    }
 }
 
 fn parse_capture_backend(value: u8) -> Result<CaptureBackendKind, String> {
@@ -113,6 +221,67 @@ pub unsafe extern "C" fn snow_recording_session_capture_viewport(
             width: snapshot.source.width,
             height: snapshot.source.height,
         };
+    }
+    1
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct SnowRecordingDesktopRect {
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+}
+
+impl From<snow_media::geometry::DesktopRect> for SnowRecordingDesktopRect {
+    fn from(rect: snow_media::geometry::DesktopRect) -> Self {
+        Self {
+            x: rect.x,
+            y: rect.y,
+            width: rect.width,
+            height: rect.height,
+        }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct SnowRecordingFollowSnapshot {
+    sequence: u64,
+    sampled_at_us: u64,
+    display_id: u64,
+    display_bounds: SnowRecordingDesktopRect,
+    crop: SnowRecordingDesktopRect,
+    target_x: f64,
+    target_y: f64,
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn snow_recording_session_follow_snapshot(
+    session: *const SnowRecordingSessionImpl,
+    output: *mut SnowRecordingFollowSnapshot,
+) -> u8 {
+    if output.is_null() {
+        return 0;
+    }
+    let snapshot = match unsafe { session.as_ref() }.and_then(|session| session.recording.as_ref())
+    {
+        Some(RecordingSessionKind::Direct(recording)) => recording.follow_snapshot(),
+        Some(RecordingSessionKind::Deferred(recording)) => recording.follow_snapshot(),
+        _ => None,
+    };
+    let Some(snapshot) = snapshot else { return 0 };
+    unsafe {
+        output.write(SnowRecordingFollowSnapshot {
+            sequence: snapshot.sequence,
+            sampled_at_us: snapshot.sampled_at.as_micros().min(u128::from(u64::MAX)) as u64,
+            display_id: snapshot.display_id,
+            display_bounds: snapshot.display_bounds.into(),
+            crop: snapshot.crop.into(),
+            target_x: snapshot.target.0,
+            target_y: snapshot.target.1,
+        });
     }
     1
 }
@@ -589,6 +758,7 @@ pub struct SnowCaptureDirectRecordingConfig {
     follow_mouse: u32,
     follow_mouse_smooth_movement: u32,
     follow_mouse_reduce_jitter: u32,
+    audio_bitrate_kbps: u32,
 }
 
 #[repr(C)]
@@ -598,7 +768,12 @@ struct SnowCaptureDirectRecordingConfigHeader {
     struct_size: u32,
 }
 
-pub const DIRECT_RECORDING_CONFIG_VERSION: u32 = 19;
+pub const DIRECT_RECORDING_CONFIG_VERSION: u32 = 20;
+const DIRECT_RECORDING_CONFIG_V19_FIELDS_SIZE: usize =
+    std::mem::offset_of!(SnowCaptureDirectRecordingConfig, audio_bitrate_kbps);
+const DIRECT_RECORDING_CONFIG_V19_SIZE: u32 = DIRECT_RECORDING_CONFIG_V19_FIELDS_SIZE
+    .next_multiple_of(std::mem::align_of::<SnowCaptureDirectRecordingConfig>())
+    as u32;
 const DIRECT_RECORDING_CONFIG_V18_FIELDS_SIZE: usize = std::mem::offset_of!(
     SnowCaptureDirectRecordingConfig,
     follow_mouse_smooth_movement
@@ -666,6 +841,7 @@ fn direct_config_size(version: u32) -> Result<u32, String> {
         16 => Ok(DIRECT_RECORDING_CONFIG_V16_SIZE),
         17 => Ok(DIRECT_RECORDING_CONFIG_V17_SIZE),
         18 => Ok(DIRECT_RECORDING_CONFIG_V18_SIZE),
+        19 => Ok(DIRECT_RECORDING_CONFIG_V19_SIZE),
         DIRECT_RECORDING_CONFIG_VERSION => Ok(DIRECT_RECORDING_CONFIG_SIZE),
         _ => Err(format!(
             "unsupported direct recording config version: {version}"
@@ -873,7 +1049,7 @@ pub extern "C" fn snow_recording_session_start(session: *mut SnowRecordingSessio
             1
         }
         Err(error) => {
-            set_last_error(error);
+            set_recording_error(error);
             0
         }
     }
@@ -971,10 +1147,19 @@ fn direct_result_for_error(error: &ScreenRecorderError) -> SnowRecordingResult {
         ScreenRecorderError::Capture(snow_capture::error::CaptureError::MonitorLost) => {
             SnowRecordingResult::TargetUnavailable
         }
-        ScreenRecorderError::Capture(_) => SnowRecordingResult::CaptureError,
-        ScreenRecorderError::Audio(_) | ScreenRecorderError::Encode(_) => {
-            SnowRecordingResult::EncoderError
+        ScreenRecorderError::Capture(_) | ScreenRecorderError::CaptureRecovery { .. } => {
+            SnowRecordingResult::CaptureError
         }
+        ScreenRecorderError::AudioInput(failure)
+            if [failure.system, failure.microphone].contains(&Some(
+                snow_screen_recorder::AudioInputIssue::PermissionDenied,
+            )) =>
+        {
+            SnowRecordingResult::PermissionDenied
+        }
+        ScreenRecorderError::AudioInput(_)
+        | ScreenRecorderError::Audio(_)
+        | ScreenRecorderError::Encode(_) => SnowRecordingResult::EncoderError,
         ScreenRecorderError::Io(_) => SnowRecordingResult::IoError,
         ScreenRecorderError::ExportCanceled => SnowRecordingResult::Canceled,
         ScreenRecorderError::Decode(_) | ScreenRecorderError::Export(_) => {
@@ -1080,19 +1265,48 @@ fn parse_direct_recording_config(
     if config.reserved0 != 0 || config.reserved.iter().any(|byte| *byte != 0) {
         return Err("direct recording reserved fields must be zero".to_string());
     }
-    if config.width == 0 || config.height == 0 {
-        return Err("direct recording region must have non-zero dimensions".to_string());
+    if config.enable_microphone > 1 || config.enable_system_audio > 1 {
+        return Err("direct recording audio enable flags must be zero or one".into());
     }
-    if config.capture_fps == 0 || config.output_fps == 0 {
-        return Err("direct recording frame rates must be greater than zero".to_string());
+    let output_path = path_from_utf8(config.output_file_utf8, "direct recording output file")?;
+    let format = parse_output_format(config.output_format)?;
+    let audio_mode = if config.version < 10 {
+        snow_screen_recorder::RecordingAudioMode::Mixed
+    } else {
+        match config.audio_mode {
+            0 => snow_screen_recorder::RecordingAudioMode::Mixed,
+            1 => snow_screen_recorder::RecordingAudioMode::Separate,
+            value => return Err(format!("invalid recording audio mode: {value}")),
+        }
+    };
+    let common = DirectRecordingConfig {
+        format,
+        audio_mode,
+        audio_bitrate_kbps: if config.version < 20 || config.audio_bitrate_kbps == 0 {
+            160
+        } else {
+            u16::try_from(config.audio_bitrate_kbps).map_err(|_| "invalid audio bitrate")?
+        },
+        system_audio_gain_db: if config.version >= 11 {
+            config.system_audio_gain_db
+        } else {
+            0
+        },
+        microphone_gain_db: if config.version >= 11 {
+            config.microphone_gain_db
+        } else {
+            0
+        },
+        enable_microphone: config.enable_microphone != 0 && !format.is_animated_image(),
+        enable_system_audio: config.enable_system_audio != 0 && !format.is_animated_image(),
+        ..DirectRecordingConfig::audio_only(output_path)
+    };
+    if format == ExportFormat::M4a {
+        common.validate()?;
+        return Ok(common);
     }
-    if (config.maximum_width == 0) != (config.maximum_height == 0) {
-        return Err(
-            "direct recording maximum dimensions must both be zero or both be non-zero".to_string(),
-        );
-    }
-    if config.enable_microphone > 1 || config.enable_system_audio > 1 || config.show_cursor > 1 {
-        return Err("direct recording boolean fields must be zero or one".to_string());
+    if config.show_cursor > 1 {
+        return Err("show_cursor must be zero or one".into());
     }
     if config.version >= 18 && config.follow_mouse > 1 {
         return Err("follow mouse must be zero or one".to_string());
@@ -1118,14 +1332,6 @@ fn parse_direct_recording_config(
         u8::try_from(config.capture_backend)
             .map_err(|_| format!("invalid capture backend: {}", config.capture_backend))?,
     )?;
-    let output_path = path_from_utf8(config.output_file_utf8, "direct recording output file")?;
-    let format = match config.output_format {
-        0 => ExportFormat::Mp4,
-        1 => ExportFormat::Gif,
-        2 => ExportFormat::Apng,
-        3 => ExportFormat::Webp,
-        value => return Err(format!("invalid direct recording output format: {value}")),
-    };
     let codec = match config.codec {
         0 => VideoCodec::H264,
         1 => VideoCodec::H265,
@@ -1174,15 +1380,6 @@ fn parse_direct_recording_config(
             std::sync::Arc::from(Vec::<i32>::new()),
         )
     };
-    let audio_mode = if config.version < 10 {
-        snow_screen_recorder::RecordingAudioMode::Mixed
-    } else {
-        match config.audio_mode {
-            0 => snow_screen_recorder::RecordingAudioMode::Mixed,
-            1 => snow_screen_recorder::RecordingAudioMode::Separate,
-            value => return Err(format!("invalid recording audio mode: {value}")),
-        }
-    };
     let orientation = snow_webcam::WebcamOrientation::from_raw(if config.version >= 16 {
         config.webcam_orientation
     } else {
@@ -1208,17 +1405,6 @@ fn parse_direct_recording_config(
         } else {
             None
         },
-        audio_mode,
-        system_audio_gain_db: if config.version >= 11 {
-            config.system_audio_gain_db
-        } else {
-            0
-        },
-        microphone_gain_db: if config.version >= 11 {
-            config.microphone_gain_db
-        } else {
-            0
-        },
         loop_animated_images,
         region: RecordingRegion::new(config.x, config.y, config.width, config.height),
         follow_mouse: config.version >= 18 && config.follow_mouse != 0,
@@ -1227,8 +1413,6 @@ fn parse_direct_recording_config(
             reduce_jitter: config.version >= 19 && config.follow_mouse_reduce_jitter != 0,
         },
         capture_backend,
-        output_path,
-        format,
         capture_fps: config.capture_fps,
         output_fps: config.output_fps,
         maximum_width: (config.maximum_width != 0).then_some(config.maximum_width),
@@ -1237,8 +1421,6 @@ fn parse_direct_recording_config(
         preset,
         quality,
         prefer_hardware_encoder,
-        enable_microphone: config.enable_microphone != 0 && !format.is_animated_image(),
-        enable_system_audio: config.enable_system_audio != 0 && !format.is_animated_image(),
         show_cursor: config.show_cursor != 0,
         keyboard: parse_keyboard_config(config)?,
         keyboard_filter: if config.version >= 17 {
@@ -1273,6 +1455,7 @@ fn parse_direct_recording_config(
         show_keyboard: config.show_keyboard != 0,
         excluded_windows,
         excluded_processes,
+        ..common
     };
     direct.validate()?;
     Ok(direct)
@@ -1306,6 +1489,8 @@ unsafe fn read_direct_recording_config(
     } else if header.version == 18 {
         // The first v19 flag occupies v18's tail padding.
         DIRECT_RECORDING_CONFIG_V18_FIELDS_SIZE
+    } else if header.version == 19 {
+        DIRECT_RECORDING_CONFIG_V19_FIELDS_SIZE
     } else {
         required_size as usize
     };
@@ -1329,21 +1514,16 @@ pub unsafe extern "C" fn snow_recording_output_dimensions(
     output_width: *mut u32,
     output_height: *mut u32,
 ) -> i32 {
-    if width == 0
-        || height == 0
-        || output_width.is_null()
+    let Ok(format) = parse_output_format(format) else {
+        return 0;
+    };
+    if output_width.is_null()
         || output_height.is_null()
-        || (maximum_width == 0) != (maximum_height == 0)
+        || (format != ExportFormat::M4a
+            && (width == 0 || height == 0 || (maximum_width == 0) != (maximum_height == 0)))
     {
         return 0;
     }
-    let format = match format {
-        0 => ExportFormat::Mp4,
-        1 => ExportFormat::Gif,
-        2 => ExportFormat::Apng,
-        3 => ExportFormat::Webp,
-        _ => return 0,
-    };
     let (w, h) = snow_screen_recorder::scaled_output_dimensions(
         width,
         height,
@@ -1372,33 +1552,41 @@ pub unsafe extern "C" fn snow_recording_region_output_dimensions(
     output_width: *mut u32,
     output_height: *mut u32,
 ) -> i32 {
+    let Ok(media) = parse_output_format(format) else {
+        return 0;
+    };
+    if media == ExportFormat::M4a {
+        return unsafe {
+            snow_recording_output_dimensions(
+                width,
+                height,
+                maximum_width,
+                maximum_height,
+                format,
+                output_width,
+                output_height,
+            )
+        };
+    }
     if width == 0
         || height == 0
         || output_width.is_null()
         || output_height.is_null()
         || (maximum_width == 0) != (maximum_height == 0)
-        || format > 3
     {
         return 0;
     }
     #[cfg(target_os = "macos")]
-    let (width, height) = {
-        match snow_screen_recorder::macos::recording_dimensions(
-            RecordingRegion::new(x, y, width, height),
-            (maximum_width != 0).then_some(maximum_width),
-            (maximum_height != 0).then_some(maximum_height),
-            match format {
-                0 => ExportFormat::Mp4,
-                1 => ExportFormat::Gif,
-                2 => ExportFormat::Apng,
-                _ => ExportFormat::Webp,
-            },
-        ) {
-            Ok(size) => (size.width, size.height),
-            Err(error) => {
-                set_last_error(error);
-                return 0;
-            }
+    let (width, height) = match snow_screen_recorder::macos::recording_dimensions(
+        RecordingRegion::new(x, y, width, height),
+        (maximum_width != 0).then_some(maximum_width),
+        (maximum_height != 0).then_some(maximum_height),
+        media,
+    ) {
+        Ok(size) => (size.width, size.height),
+        Err(error) => {
+            set_last_error(error);
+            return 0;
         }
     };
     #[cfg(target_os = "macos")]
@@ -1522,7 +1710,7 @@ pub extern "C" fn snow_recording_session_stop(
         }
         Err(error) => {
             let result = direct_result_for_error(&error);
-            set_last_error(error);
+            set_recording_error(error);
             result
         }
     }
@@ -1746,7 +1934,7 @@ fn stop_and_export_recording(
         Ok(artifact) => artifact,
         Err(error) => {
             session.state = RecordingState::Stopped;
-            set_last_error(error);
+            set_recording_error(error);
             return 0;
         }
     };
@@ -1807,12 +1995,38 @@ pub unsafe extern "C" fn snow_recording_session_stop_and_export(
 
 #[unsafe(no_mangle)]
 pub extern "C" fn snow_recording_last_error_message() -> *const c_char {
-    LAST_ERROR.with(|slot| slot.borrow().as_ptr())
+    LAST_ERROR.with(|slot| slot.borrow().message.as_ptr())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn first_frame_timeout_keeps_recording_capture_status_through_finalization() {
+        #[cfg(windows)]
+        {
+            let deadline = snow_capture::first_frame::FirstFrameDeadline::snapshot_named(
+                "monitor",
+                std::time::Instant::now() - std::time::Duration::from_secs(2),
+            );
+            let error = ScreenRecorderError::CaptureRecovery {
+                cause: deadline.check().unwrap_err(),
+                recovery: Box::new(ScreenRecorderError::Export("retained capture".into())),
+            };
+            assert!(direct_result_for_error(&error) == SnowRecordingResult::CaptureError);
+            set_recording_error(error);
+            assert_eq!(
+                snow_recording_last_error_status(),
+                SnowRecordingErrorStatus::FirstFrameTimeout
+            );
+        }
+        clear_last_error();
+        assert_eq!(
+            snow_recording_last_error_status(),
+            SnowRecordingErrorStatus::Other
+        );
+    }
 
     fn read_config_from_exact_prefix(
         config: &SnowCaptureDirectRecordingConfig,
@@ -2076,7 +2290,9 @@ mod tests {
 
     #[test]
     fn capture_viewport_ffi_is_unavailable_until_output_accepts_a_frame() {
-        let config = direct_config(c"viewport.mp4");
+        let mut config = direct_config(c"viewport.mp4");
+        config.capture_backend = 0;
+        config.follow_mouse = 1;
         for deferred in [false, true] {
             let config = parse_direct_recording_config(&config).unwrap();
             let recording = if deferred {
@@ -2103,6 +2319,24 @@ mod tests {
                 width: 300.5,
                 height: 150.75,
             };
+            let mut follow = SnowRecordingFollowSnapshot {
+                sequence: 99,
+                ..Default::default()
+            };
+            let untouched = follow;
+            assert_eq!(
+                unsafe { snow_recording_session_follow_snapshot(&session, &mut follow) },
+                0
+            );
+            assert_eq!(
+                unsafe { snow_recording_session_follow_snapshot(ptr::null(), &mut follow) },
+                0
+            );
+            assert_eq!(
+                unsafe { snow_recording_session_follow_snapshot(&session, ptr::null_mut()) },
+                0
+            );
+            assert_eq!(follow, untouched);
             let mut viewport = sentinel;
             assert_eq!(
                 unsafe { snow_recording_session_capture_viewport(&session, &mut viewport) },
@@ -2251,8 +2485,91 @@ mod tests {
     }
 
     #[test]
+    fn m4a_abi_defaults_and_requires_enabled_audio() {
+        let file = CString::new("recording.m4a").unwrap();
+        let mut config = direct_config(&file);
+        config.output_format = 4;
+        for version in [19, DIRECT_RECORDING_CONFIG_VERSION] {
+            config.version = version;
+            config.struct_size = direct_config_size(version).unwrap();
+            for rate in [0, 128, 160, 192, 200] {
+                config.audio_bitrate_kbps = rate;
+                let raw = unsafe { read_direct_recording_config(&config) }.unwrap();
+                let parsed = parse_direct_recording_config(&raw);
+                if version == 20 && rate == 200 {
+                    assert!(parsed.is_err());
+                } else {
+                    let parsed = parsed.unwrap();
+                    assert_eq!(parsed.format, ExportFormat::M4a);
+                    assert_eq!(
+                        parsed.audio_bitrate_kbps,
+                        if version < 20 || rate == 0 {
+                            160
+                        } else {
+                            rate as u16
+                        }
+                    );
+                }
+            }
+        }
+        config.width = 0;
+        config.height = 0;
+        config.capture_fps = 0;
+        config.output_fps = 0;
+        config.mouse_highlight_radius = 0;
+        config.mouse_trail_duration_ms = 0;
+        config.codec = u32::MAX;
+        config.show_cursor = 3;
+        config.enable_microphone = 1;
+        config.audio_bitrate_kbps = 160;
+        let audio = parse_direct_recording_config(&config).unwrap();
+        assert_eq!(audio.output_fps, 0);
+        assert!(audio.webcam.is_none() && !audio.show_cursor);
+        config.audio_bitrate_kbps = 160;
+        config.enable_microphone = 0;
+        config.enable_system_audio = 0;
+        assert!(parse_direct_recording_config(&config).is_err());
+    }
+
+    #[test]
+    fn m4a_device_error_preserves_both_reasons_and_saved_path_until_cleared() {
+        use snow_screen_recorder::{AudioInputFailure, AudioInputIssue as Issue};
+        let error = ScreenRecorderError::AudioInput(AudioInputFailure {
+            system: Some(Issue::Unavailable),
+            microphone: Some(Issue::PermissionDenied),
+            saved_path: Some("partial.m4a".into()),
+            cause: None,
+        });
+        assert_eq!(
+            direct_result_for_error(&error),
+            SnowRecordingResult::PermissionDenied
+        );
+        set_recording_error(error);
+        let mut info = SnowRecordingAudioInputError {
+            system: 0,
+            microphone: 0,
+            saved_file_utf8: ptr::null(),
+        };
+        assert_eq!(
+            unsafe { snow_recording_last_audio_input_error(&mut info) },
+            1
+        );
+        assert_eq!((info.system, info.microphone), (2, 1));
+        assert_eq!(
+            unsafe { CStr::from_ptr(info.saved_file_utf8) }.to_bytes(),
+            b"partial.m4a"
+        );
+        set_last_error("some other failure");
+        assert_eq!(
+            unsafe { snow_recording_last_audio_input_error(&mut info) },
+            0
+        );
+    }
+
+    #[test]
     fn direct_recording_exclusion_abi_layout() {
-        assert_eq!(DIRECT_RECORDING_CONFIG_VERSION, 19);
+        assert_eq!(DIRECT_RECORDING_CONFIG_VERSION, 20);
+        assert_eq!(direct_config_size(19).unwrap(), 336);
         assert_eq!(
             std::mem::offset_of!(SnowCaptureDirectRecordingConfig, exclusions),
             192
@@ -2326,7 +2643,7 @@ mod tests {
             (0, 239, 0, 0, 0),
             (321, 0, 0, 0, 0),
             (321, 239, 640, 0, 0),
-            (321, 239, 0, 0, 4),
+            (321, 239, 0, 0, 5),
         ] {
             let (mut out_width, mut out_height) = (17, 19);
             assert_eq!(
@@ -2368,6 +2685,39 @@ mod tests {
     }
     #[test]
     fn recording_preview_output_dimensions_match_export_formats() {
+        let (mut audio_width, mut audio_height) = (1, 1);
+        assert_eq!(
+            unsafe {
+                snow_recording_region_output_dimensions(
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    4,
+                    &mut audio_width,
+                    &mut audio_height,
+                )
+            },
+            1
+        );
+        assert_eq!((audio_width, audio_height), (0, 0));
+
+        let (mut w, mut h) = (1, 1);
+        assert_eq!(
+            unsafe {
+                snow_recording_region_output_dimensions(0, 0, 321, 239, 0, 0, 4, &mut w, &mut h)
+            },
+            1
+        );
+        assert_eq!((w, h), (0, 0));
+        let (mut w, mut h) = (1, 1);
+        assert_eq!(
+            unsafe { snow_recording_output_dimensions(321, 239, 0, 0, 4, &mut w, &mut h) },
+            1
+        );
+        assert_eq!((w, h), (0, 0));
         for format in 0..=3 {
             let mut width = 0;
             let mut height = 0;
@@ -2677,6 +3027,7 @@ mod tests {
             follow_mouse_reduce_jitter: 0,
             exclusions: Default::default(),
             audio_mode: 0,
+            audio_bitrate_kbps: 0,
             system_audio_gain_db: 0,
             microphone_gain_db: 0,
             mouse_highlight_radius: snow_screen_recorder::EffectsConfig::default()

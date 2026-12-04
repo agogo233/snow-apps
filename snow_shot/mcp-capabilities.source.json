@@ -272,6 +272,7 @@
             "type": "string",
             "enum": [
               "mp4",
+              "m4a",
               "gif",
               "apng",
               "webp"
@@ -297,6 +298,10 @@
             "type": "integer",
             "minimum": -24,
             "maximum": 24
+          },
+          "audio_quality": {
+            "type": "string",
+            "enum": ["medium", "high", "highest"]
           },
           "separate_audio_tracks": {
             "type": "boolean"
@@ -460,6 +465,11 @@
               "progress_bar",
               "playback_time"
             ]
+          },
+          "progress_bar_size": {
+            "type": "integer",
+            "minimum": 3,
+            "maximum": 32
           },
           "progress_bar_color": {
             "type": "string",

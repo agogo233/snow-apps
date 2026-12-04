@@ -39,6 +39,7 @@
 #include "snow_shot/presentation/imageeditingwindow.h"
 #include "snow_shot/presentation/imagecompressionwindow.h"
 #include "snow_shot/presentation/screenshotexportartifact.h"
+#include "../presentation/services/historybatchexport_p.h"
 #include "../presentation/pinned/screenshotpinneddragexport.h"
 
 #include "snow_shot/presentation/globalshortcutmanager.h"
@@ -108,6 +109,7 @@
 
 namespace snow_shot::app {
 namespace {
+const QString kPinBorderWidthKey = QStringLiteral("pin_to_screen/border_width");
 const QString kPinBorderColorKey = QStringLiteral("pin_to_screen/border_color");
 const QString kPinBorderActiveColorKey = QStringLiteral("pin_to_screen/border_active_color");
 const QString kPinLockedBorderColorKey = QStringLiteral("pin_to_screen/locked_border_color");
@@ -624,6 +626,7 @@ class ApplicationController::Impl {
             handoffInput->active = false;
             QApplication::quit();
         });
+        applyRuntimeConfiguration(configuration.value(kPinBorderWidthKey), kPinBorderWidthKey);
         applyRuntimeConfiguration(configuration.value(kPinBorderColorKey), kPinBorderColorKey);
         applyRuntimeConfiguration(configuration.value(kPinBorderActiveColorKey),
                                   kPinBorderActiveColorKey);
@@ -703,6 +706,7 @@ class ApplicationController::Impl {
                          &presentation::ImageCompressionWindowCoordinator::shutdown);
         QObject::connect(&app, &QCoreApplication::aboutToQuit, &q, [this] {
             shuttingDown = true;
+            delete historyBatchExport.data();
             deferredStartup.stop();
             mcpLifecycle->shutdown();
         });
@@ -819,7 +823,8 @@ class ApplicationController::Impl {
             operation == ApplicationOperation::Trim
                 ? applicationStorage.status().diagnostics.exporting
                 : diagnostics::DiagnosticsService::instance().status().exporting;
-        facts.exports = ScreenshotExportCoordinator::shared().pendingJobCount() != 0;
+        facts.exports =
+            historyBatchExport || ScreenshotExportCoordinator::shared().pendingJobCount() != 0;
         facts.administratorPending = platform::windows::administratorOperationPending();
         if (operation == ApplicationOperation::Trim || operation == ApplicationOperation::Store) {
             facts.captureInteracting =
@@ -1086,12 +1091,19 @@ class ApplicationController::Impl {
                 ready();
         };
         for (qsizetype i = 0; i + 1 < arguments.size(); i += 2) {
+            const auto flag = arguments.at(i);
             const auto operand = arguments.at(i + 1);
-            if (arguments.at(i) == u"--edit-with-snow-shot") {
+            if (flag == u"--edit-with-snow-shot") {
                 plainPins.append(operand);
                 continue;
             }
             dispatch(ShellAction::Pin, std::exchange(plainPins, {}));
+            if (const auto action = shellFileAction(flag)) {
+                dispatch(*action, {operand});
+                continue;
+            }
+            if (flag != u"--explorer-selection")
+                continue;
             const auto directory = platform::windows::shellBatchDirectory(
                 edition::isMini, distribution::isStoreManaged());
             if (directory.empty())
@@ -1539,6 +1551,20 @@ class ApplicationController::Impl {
             screenshotController->setPrepareCaptureAcquisition([this] {
                 return floatingToolbar.beginCaptureActivity(QStringLiteral("selection"));
             });
+            screenshotController->setImageEditingPresenter(
+                [this](QImage image, std::function<void(bool)> completion) {
+                    bool presented = false;
+                    static_cast<void>(actionGate.dispatch([&] {
+                        presentation::ImageEditingSource source;
+                        source.pixelSize = image.size();
+                        source.canvasRect = QRectF(QPointF(), QSizeF(source.pixelSize));
+                        source.image = std::move(image);
+                        source.flattened = true;
+                        presented = ensureImageEditingWindowCoordinator().presentDocument(
+                            std::move(source), std::move(completion));
+                    }));
+                    return presented;
+                });
             QObject::connect(screenshotController.get(),
                              &ScreenshotController::captureActivityChanged, &floatingToolbar,
                              [this](const QString& source, bool active) {
@@ -1546,15 +1572,17 @@ class ApplicationController::Impl {
                                      floatingToolbar.setCaptureActive(source, active);
                              });
 #ifdef Q_OS_MACOS
-            screenshotController->setRecordingPermissionCheck([this](bool microphone, bool input,
-                                                                     bool notify) {
-                presentation::AppPermissions required{presentation::AppPermission::ScreenRecording};
-                if (microphone)
-                    required.append(presentation::AppPermission::Microphone);
-                if (input)
-                    required.append(presentation::AppPermission::InputMonitoring);
-                return notify ? allowPermissions(required) : permissions.allow(required);
-            });
+            screenshotController->setRecordingPermissionCheck(
+                [this](bool screen, bool microphone, bool input, bool notify) {
+                    presentation::AppPermissions required;
+                    if (screen)
+                        required.append(presentation::AppPermission::ScreenRecording);
+                    if (microphone)
+                        required.append(presentation::AppPermission::Microphone);
+                    if (input)
+                        required.append(presentation::AppPermission::InputMonitoring);
+                    return notify ? allowPermissions(required) : permissions.allow(required);
+                });
             screenshotController->setRecordingPreviewPermissionSnapshot(permissions.snapshot());
             QObject::connect(&permissions, &presentation::AppPermissionService::changed,
                              screenshotController.get(), [this] {
@@ -1563,7 +1591,7 @@ class ApplicationController::Impl {
                              });
 #else
             screenshotController->setRecordingPermissionCheck(
-                [](bool, bool, bool) { return true; });
+                [](bool, bool, bool, bool) { return true; });
 #endif
             QObject::connect(
                 screenshotController.get(), &ScreenshotController::accessibilityPermissionRequested,
@@ -1593,7 +1621,7 @@ class ApplicationController::Impl {
                                  }));
                              });
             QObject::connect(screenshotController.get(),
-                             &ScreenshotController::scrollingImageEditingRequested, &q,
+                             &ScreenshotController::imageEditingSourceRequested, &q,
                              [this](const ScreenshotExportSource& source) {
                                  static_cast<void>(actionGate.dispatch([this, source] {
                                      ensureImageEditingWindowCoordinator().presentSource(source);
@@ -1643,6 +1671,8 @@ class ApplicationController::Impl {
             updates->setProxyConfiguration(
                 configuration.value(QStringLiteral("network/proxy")).toString(),
                 configuration.value(QStringLiteral("network/http_proxy")).toString());
+        } else if (key == kPinBorderWidthKey) {
+            ScreenshotPinnedWindow::setRuntimeBorderWidth(value.toInt(1));
         } else if (key == kPinBorderColorKey) {
             QColor color = storage::colorFromRgbaString(value.toString());
             if (!color.isValid()) {
@@ -1763,6 +1793,20 @@ class ApplicationController::Impl {
                              [this](const QVector<storage::CaptureHistoryRecord>& records) {
                                  static_cast<void>(actionGate.dispatch([this, records] {
                                      ensureImageStitchingWindowCoordinator().present(records);
+                                 }));
+                             });
+            QObject::connect(mainWindow, &MainWindow::historyBatchExportRequested, &q,
+                             [this](const presentation::HistoryBatchExportRequest& request) {
+                                 static_cast<void>(actionGate.dispatch([this, request]() mutable {
+                                     if (mainWindow && !historyBatchExport) {
+                                         historyBatchExport = presentation::startHistoryBatchExport(
+                                             mainWindow, std::move(request),
+                                             pinnedImageSnapshotRequest(
+                                                 ScreenshotPinnedRenderMode::SourceResolution));
+                                         if (historyBatchExport)
+                                             mainWindow->trackHistoryBatchExport(
+                                                 *historyBatchExport);
+                                     }
                                  }));
                              });
             QObject::connect(mainWindow, &MainWindow::screenshotHistorySplitRequested, &q,
@@ -2143,13 +2187,14 @@ class ApplicationController::Impl {
 
     ScreenshotPinnedImageSnapshotRequest pinnedImageSnapshotRequest(
         ScreenshotPinnedRenderMode mode = ScreenshotPinnedRenderMode::WindowAppearance) {
-        return [this, mode](const QString& id, auto complete) {
+        return [this, mode](const QString& id, storage::PinnedImageExportOptions options,
+                            auto complete) {
             if (auto* pin = groupManager.liveWindow(id)) {
                 pin->requestRenderedImageSnapshot(
                     [complete = std::move(complete)](ScreenshotPinnedImageSnapshot snapshot) {
                         complete(std::move(snapshot));
                     },
-                    mode);
+                    mode, options);
             } else {
                 complete(std::nullopt);
             }
@@ -2401,6 +2446,7 @@ class ApplicationController::Impl {
         selectedTextTranslationCoordinator;
 #endif
     QPointer<MainWindow> mainWindow;
+    QPointer<QObject> historyBatchExport;
 #ifdef Q_OS_MACOS
     std::unique_ptr<platform::macos::ApplicationReopenHandler> reopenHandler;
 #endif

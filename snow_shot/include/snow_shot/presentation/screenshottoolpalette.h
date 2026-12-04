@@ -2,6 +2,7 @@
 #define SNOW_SHOT_PRESENTATION_SCREENSHOTTOOLPALETTE_H
 
 #include "snow_shot/presentation/screenshotselectiondisplayunit.h"
+#include "snow_shot/presentation/imageeditingmode.h"
 #include "snow_shot/presentation/screenshotrecognitionmodel.h"
 #include "icon_core.h"
 #include "widgets/control_scale.h"
@@ -27,6 +28,7 @@
 #include <QVector>
 #include <QWidget>
 
+#include <array>
 #include <memory>
 #include <functional>
 #include <initializer_list>
@@ -66,6 +68,7 @@ class RecordingAudioGainPopover;
 class ScreenshotToolPaletteStyleControls;
 class ScreenshotToolbarMainPanel;
 class IconNumericValuePreviewButton;
+struct ScreenshotToolPaletteNumericSliderConfig;
 
 class ScreenshotToolPalette final : public QWidget,
                                     public adqt::widgets::AdControlScaleParticipant {
@@ -264,7 +267,7 @@ class ScreenshotToolPalette final : public QWidget,
         bool enableMoveOptionsToolbar = false;
         MoveToolPresentation moveToolPresentation = MoveToolPresentation::EditSelection;
         bool showSelectTool = true;
-        bool showCropTools = false;
+        bool showImageEditingStripTools = false;
         bool showShapeTool = true;
         bool showSpeechBubbleTool = true;
         bool showArrowTool = true;
@@ -291,6 +294,7 @@ class ScreenshotToolPalette final : public QWidget,
         bool showScrollingScreenshotTool = false;
         bool showGlobalCanvasActions = false;
         bool showSaveButton = false;
+        bool showImageEditingAction = false;
         bool showAirDropButton = false;
         bool saveButtonWithResultActions = false;
         bool copyButtonWithNeutralIcon = false;
@@ -342,6 +346,10 @@ class ScreenshotToolPalette final : public QWidget,
     void rememberTextAndArrowCreationStyles(const SnowCanvasStyleDefaults& defaults);
     void rememberStyleEdit(const SnowCanvasStyleEdit& edit);
     void setStyleEditHandler(std::function<bool(const SnowCanvasStyleEdit&)> handler);
+    void setStylePreviewHandlers(std::function<bool(const SnowCanvasStyleEdit&)> preview,
+                                 std::function<bool()> finish, std::function<void()> cancel);
+    void cancelNumericSliderEdits();
+    void releaseCapturePopups();
     bool setShadowMargins(const QMargins& margins);
     bool setPhysicalScale(qreal scale);
     bool setScaleContext(const adqt::widgets::AdControlScaleContext& context);
@@ -386,6 +394,7 @@ class ScreenshotToolPalette final : public QWidget,
     void setCursorAvailable(bool available);
     void setScreenshotRegionType(ScreenshotRegionType type);
     void setSelectionBackgroundOpacityState(int percent, bool available);
+    void setSelectionBackgroundBlurPercent(int percent);
     void setLayoutCompactionState(ScreenshotLayoutCompaction options, bool available,
                                   bool canvasUsesPoints);
     [[nodiscard]] ScreenshotLayoutCompaction layoutCompaction() const {
@@ -402,7 +411,7 @@ class ScreenshotToolPalette final : public QWidget,
     void clearActiveTool();
     [[nodiscard]] std::optional<Tool> activeTool() const;
     void setHistoryState(const SnowCanvasHistoryState& state);
-    void setCropToolsState(bool rowsActive, bool columnsActive);
+    void setImageEditingMode(snow_shot::presentation::ImageEditingMode mode);
     void setScrollingScreenshotMode(bool enabled);
     [[nodiscard]] bool scrollingScreenshotMode() const;
     void setScrollingRecognitionMode(ScreenshotScrollingRecognitionMode mode);
@@ -441,6 +450,8 @@ class ScreenshotToolPalette final : public QWidget,
     [[nodiscard]] bool recordingPostProcessingEnabled() const;
     void setRecordingPostProcessingEffect(const QString& effect);
     [[nodiscard]] QString recordingPostProcessingEffect() const;
+    void setRecordingProgressBarSize(int size);
+    [[nodiscard]] int recordingProgressBarSize() const;
     void setRecordingProgressBarColor(const QColor& color);
     [[nodiscard]] QColor recordingProgressBarColor() const;
     void setRecordingMouseTrailDurationMs(int value);
@@ -548,14 +559,16 @@ class ScreenshotToolPalette final : public QWidget,
     void undoRequested();
     void redoRequested();
     void moveRequested();
-    void cropRowsRequested();
-    void cropColumnsRequested();
+    void imageEditingStripToolRequested(snow_shot::presentation::ImageEditingMode mode);
     void cursorVisibilityToggled(bool enabled);
     void recaptureRequested();
     void qrCodeVisibilityRequested(bool visible);
     void screenshotRegionTypeRequested(int type);
     void layoutCompactionChanged(bool enabled, int spacing);
     void selectionBackgroundOpacityChanged(int percent);
+    void selectionBackgroundOpacityPreviewChanged(std::optional<int> percent);
+    void selectionBackgroundBlurChanged(int percent);
+    void selectionBackgroundBlurPreviewChanged(std::optional<int> percent);
     void selectionBackgroundOpacityWheelAdjusted(int delta);
     void selectionBackgroundPreviewVisibleChanged(bool visible);
     void addScreenshotRegionRequested();
@@ -621,6 +634,7 @@ class ScreenshotToolPalette final : public QWidget,
     void printRequested();
     void airDropRequested();
     void saveRequested();
+    void imageEditingRequested();
     void cloudUploadRequested();
     void quickSaveRequested();
     void scrollingRecognitionModeChanged(ScreenshotScrollingRecognitionMode mode);
@@ -679,6 +693,7 @@ class ScreenshotToolPalette final : public QWidget,
     void recordingOutputFormatChanged(const QString& format);
     void recordingPostProcessingEnabledChanged(bool enabled);
     void recordingPostProcessingEffectChanged(const QString& effect);
+    void recordingProgressBarSizeChanged(int size);
     void recordingProgressBarColorChanged(const QColor& color);
     void recordingStartDelaySecondsChanged(int seconds);
     void recordingMouseTrailDurationMsChanged(int value);
@@ -708,11 +723,20 @@ class ScreenshotToolPalette final : public QWidget,
 
   private:
     std::function<bool(const SnowCanvasStyleEdit&)> m_styleEditHandler;
+    std::function<bool(const SnowCanvasStyleEdit&)> m_stylePreviewHandler;
+    std::function<bool()> m_finishStylePreview;
+    std::function<void()> m_cancelStylePreview;
+    bool routeNumericSliderWheel(QWidget* trigger, QWheelEvent* event);
+    ScreenshotToolPaletteNumericSliderConfig numericSliderConfig(const char* label, int minimum,
+                                                                 int maximum,
+                                                                 std::function<void(int)> commit);
+    void setSelectionBackgroundOpacityPreview(std::optional<int> percent);
     [[nodiscard]] bool submitStyleEdit(const SnowCanvasStyleEdit& edit);
     void notifyFilterStyleChanged(const SnowCanvasFilterStyle& style, quint32 properties);
     void setFilterStrength(double strength);
     void setBrushFilterStrokeWidth(double width);
     void setBrushEraserStrokeWidth(double width);
+    bool event(QEvent* event) override;
     void changeEvent(QEvent* event) override;
     bool eventFilter(QObject* watched, QEvent* event) override;
     void paintEvent(QPaintEvent* event) override;
@@ -749,7 +773,9 @@ class ScreenshotToolPalette final : public QWidget,
     void registerStyleFamily(QWidget* controls, std::initializer_list<Tool> tools);
     void replayMaterializedState(Tool tool);
     void clearSecondaryResourceBindings();
-    bool evictSecondaryToolbarContents();
+    enum class SecondaryToolbarEviction { ToolChange, CaptureEnd };
+    bool evictSecondaryToolbarContents(
+        SecondaryToolbarEviction reason = SecondaryToolbarEviction::ToolChange);
     bool evictStyleToolbarContentsExcept(QWidget* retainedControls, Tool retainedTool,
                                          bool finishReconcile = true);
     bool prepareStyleControlsForActivation(Tool destinationTool);
@@ -791,13 +817,18 @@ class ScreenshotToolPalette final : public QWidget,
     [[nodiscard]] bool ensureRecordingEffectSettingsModal();
     void setRecordingExportSettingsVisible(bool visible);
     void updateRecordingExportSettingsControls();
+    [[nodiscard]] bool recordingDrawingBlocked() const;
     void updateRecordingDrawingControls();
     void refreshRecordingExportSettingsText();
+    void updateRecordingFormatMetrics();
     void refreshRecordingEffectSettingsModalText();
+    void refreshRecordingMouseEffectIcons();
     void refreshRecordingMouseOptions();
     void refreshRecordingKeyboardOptions();
     void refreshRecordingFollowMouseOptions();
+    void refreshRecordingWebcamOptions();
     void refreshRecordingPostProcessingOptions();
+    void refreshRecordingOptionRadio(adqt::widgets::AdRadio* radio, const QString& label);
     void refreshRecordingHighlightSwatch();
     bool activateTableQrTool(Tool tool, bool toggleVisibleButton = true);
     void setTableQrEntryTool(Tool tool);
@@ -1005,8 +1036,7 @@ class ScreenshotToolPalette final : public QWidget,
     QSpacerItem* m_shapeStyleGroupSeparatorLeadingSpacing = nullptr;
     QSpacerItem* m_shapeStyleGroupSeparatorTrailingSpacing = nullptr;
     adqt::widgets::AdButton* m_moveButton = nullptr;
-    adqt::widgets::AdButton* m_cropRowsButton = nullptr;
-    adqt::widgets::AdButton* m_cropColumnsButton = nullptr;
+    std::array<adqt::widgets::AdButton*, 4> m_imageEditingStripButtons{};
     adqt::widgets::AdButton* m_cursorButton = nullptr;
     adqt::widgets::AdButton* m_hideSelectionToolbarButton = nullptr;
     adqt::widgets::AdButton* m_recaptureButton = nullptr;
@@ -1081,6 +1111,7 @@ class ScreenshotToolPalette final : public QWidget,
     adqt::widgets::AdButton* m_printButton = nullptr;
     adqt::widgets::AdButton* m_airDropButton = nullptr;
     adqt::widgets::AdButton* m_saveButton = nullptr;
+    adqt::widgets::AdButton* m_imageEditingButton = nullptr;
     adqt::widgets::AdButton* m_cloudUploadButton = nullptr;
     bool m_cloudUploadBusy = false;
     adqt::widgets::AdButton* m_quickSaveButton = nullptr;
@@ -1135,8 +1166,10 @@ class ScreenshotToolPalette final : public QWidget,
     bool m_recordingFollowMouseSmoothMovement = true;
     bool m_recordingFollowMouseReduceJitter = true;
     adqt::widgets::AdButton* m_recordWebcamButton = nullptr;
+    adqt::widgets::AdPopover* m_recordWebcamPopover = nullptr;
+    QPointer<adqt::widgets::AdRadio> m_recordWebcamSquareRadio;
+    QPointer<adqt::widgets::AdRadio> m_recordWebcamCircleRadio;
     adqt::widgets::AdInputNumber* m_recordWebcamSizeInput = nullptr;
-    adqt::widgets::AdSelect* m_recordWebcamShapeSelect = nullptr;
     bool m_recordingWebcamEnabled = false;
     int m_recordingWebcamSize = 150;
     QString m_recordingWebcamShape = QStringLiteral("square");
@@ -1144,10 +1177,12 @@ class ScreenshotToolPalette final : public QWidget,
     adqt::widgets::AdPopover* m_recordPostProcessingPopover = nullptr;
     QPointer<adqt::widgets::AdRadio> m_recordProgressBarRadio;
     QPointer<adqt::widgets::AdRadio> m_recordPlaybackTimeRadio;
+    adqt::widgets::AdInputNumber* m_recordProgressBarSizeInput = nullptr;
     adqt::widgets::AdColorPicker* m_recordProgressBarColorPicker = nullptr;
     // The controller reconciles palette state with recording preferences.
     bool m_recordPlaybackTimeSelected = false;
     bool m_recordPostProcessingEnabled = false;
+    int m_recordProgressBarSize = 12;
     QColor m_recordProgressBarColor{22, 119, 255};
     adqt::widgets::AdButton* m_recordSettingsButton = nullptr;
     adqt::widgets::AdButton* m_recordPreferencesButton = nullptr;
@@ -1262,6 +1297,8 @@ class ScreenshotToolPalette final : public QWidget,
     bool m_cursorVisible = false;
     bool m_cursorAvailable = true;
     int m_backgroundOpacityPercent = 0;
+    int m_backgroundBlurPercent = 0;
+    std::optional<int> m_backgroundOpacityPreviewPercent;
     bool m_backgroundOpacityAvailable = false;
     IconNumericValuePreviewButton* m_backgroundOpacityEditor = nullptr;
     ScreenshotLayoutCompaction m_layoutCompaction;
@@ -1311,6 +1348,7 @@ class ScreenshotToolPalette final : public QWidget,
     qint64 m_recordingDurationMilliseconds = 0;
     bool m_replayingMaterializedState = false;
     bool m_releasingSecondaryResources = false;
+    bool m_releasingCapturePopups = false;
     bool m_destroying = false;
     bool m_styleReconcilePending = false;
     std::optional<Tool> m_styleReconcileSource;

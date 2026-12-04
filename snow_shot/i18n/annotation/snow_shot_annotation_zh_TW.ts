@@ -119,6 +119,10 @@
             <translation>角度線條顏色 %1</translation>
         </message>
         <message>
+            <source>Angle stroke width</source>
+            <translation>角度線條寬度</translation>
+        </message>
+        <message>
             <source>Angle stroke width %1</source>
             <translation>角度線條寬度 %1</translation>
         </message>
@@ -183,12 +187,16 @@
             <translation>箭桿類型</translation>
         </message>
         <message>
+            <source>Arrow stroke width</source>
+            <translation>箭頭描邊寬度</translation>
+        </message>
+        <message>
             <source>Arrow width %1</source>
             <translation>箭頭寬度 %1</translation>
         </message>
         <message>
-            <source>Arrowhead scale (scroll to adjust)</source>
-            <translation>箭頭端點比例（捲動調整）</translation>
+            <source>Arrowhead scale</source>
+            <translation>箭頭端點比例</translation>
         </message>
         <message>
             <source>Artist</source>
@@ -203,12 +211,16 @@
             <translation>自動捲動</translation>
         </message>
         <message>
-            <source>Auto-scroll interval (scroll to adjust; click to reset to 200 ms)</source>
-            <translation>自動捲動間隔（滾輪調整；按一下重設為 200 ms）</translation>
+            <source>Auto-scroll interval</source>
+            <translation>自動捲動間隔</translation>
         </message>
         <message>
             <source>Avatar</source>
             <translation>頭像</translation>
+        </message>
+        <message>
+            <source>Background Blur</source>
+            <translation>背景模糊</translation>
         </message>
         <message>
             <source>Barcode recognition</source>
@@ -223,20 +235,8 @@
             <translation>粗體</translation>
         </message>
         <message>
-            <source>Bracket annotation</source>
-            <translation>括號標註</translation>
-        </message>
-        <message>
-            <source>Bracket stroke color</source>
-            <translation>括號描邊顏色</translation>
-        </message>
-        <message>
-            <source>Bracket stroke color %1</source>
-            <translation>括號描邊顏色 %1</translation>
-        </message>
-        <message>
-            <source>Bracket stroke width %1</source>
-            <translation>括號描邊寬度 %1</translation>
+            <source>Bracket</source>
+            <translation>大括號</translation>
         </message>
         <message>
             <source>Brightness</source>
@@ -259,12 +259,20 @@
             <translation>畫筆橡皮擦</translation>
         </message>
         <message>
+            <source>Brush eraser width</source>
+            <translation>畫筆橡皮擦寬度</translation>
+        </message>
+        <message>
             <source>Brush eraser width %1 (%2px)</source>
             <translation>畫筆橡皮擦寬度 %1（%2 像素）</translation>
         </message>
         <message>
             <source>Brush filter</source>
             <translation>畫筆濾鏡</translation>
+        </message>
+        <message>
+            <source>Brush filter width</source>
+            <translation>畫筆濾鏡寬度</translation>
         </message>
         <message>
             <source>Brush filter width %1 (%2px)</source>
@@ -281,6 +289,10 @@
         <message>
             <source>Brush highlight color %1</source>
             <translation>畫筆醒目提示顏色 %1</translation>
+        </message>
+        <message>
+            <source>Brush highlight width</source>
+            <translation>畫筆醒目提示寬度</translation>
         </message>
         <message>
             <source>Brush highlight width %1 (%2px)</source>
@@ -309,6 +321,10 @@
         <message>
             <source>Center vertically</source>
             <translation>垂直置中</translation>
+        </message>
+        <message>
+            <source>Check Mark</source>
+            <translation>勾號</translation>
         </message>
         <message>
             <source>Chinese numerals</source>
@@ -363,8 +379,8 @@
             <translation>複製到剪貼簿</translation>
         </message>
         <message>
-            <source>Corner radius (scroll to adjust)</source>
-            <translation>圓角半徑（捲動調整）</translation>
+            <source>Corner radius</source>
+            <translation>圓角半徑</translation>
         </message>
         <message>
             <source>Could not capture selected elements</source>
@@ -379,6 +395,10 @@
             <translation>無法儲存標註範本</translation>
         </message>
         <message>
+            <source>Cross</source>
+            <translation>叉號</translation>
+        </message>
+        <message>
             <source>Crosshatched fill</source>
             <translation>交叉線填滿</translation>
         </message>
@@ -389,54 +409,6 @@
         <message>
             <source>Crosshatched text background</source>
             <translation>交叉線文字背景</translation>
-        </message>
-        <message>
-            <source>Current angle stroke width</source>
-            <translation>目前角度線條寬度</translation>
-        </message>
-        <message>
-            <source>Current arrow width</source>
-            <translation>目前箭頭寬度</translation>
-        </message>
-        <message>
-            <source>Current bracket stroke width</source>
-            <translation>目前括號描邊寬度</translation>
-        </message>
-        <message>
-            <source>Current brush eraser width</source>
-            <translation>目前畫筆橡皮擦寬度</translation>
-        </message>
-        <message>
-            <source>Current brush filter width</source>
-            <translation>目前畫筆濾鏡寬度</translation>
-        </message>
-        <message>
-            <source>Current brush highlight width</source>
-            <translation>目前畫筆醒目提示寬度</translation>
-        </message>
-        <message>
-            <source>Current distance stroke width</source>
-            <translation>目前距離描邊寬度</translation>
-        </message>
-        <message>
-            <source>Current magnifier stroke width</source>
-            <translation>目前放大鏡描邊寬度</translation>
-        </message>
-        <message>
-            <source>Current sequence number font size</source>
-            <translation>目前序號字型大小</translation>
-        </message>
-        <message>
-            <source>Current stroke width</source>
-            <translation>目前描邊寬度</translation>
-        </message>
-        <message>
-            <source>Current text font size</source>
-            <translation>目前文字字型大小</translation>
-        </message>
-        <message>
-            <source>Current watermark font size</source>
-            <translation>目前浮水印字型大小</translation>
         </message>
         <message>
             <source>Cursor data is unavailable for this screenshot</source>
@@ -483,10 +455,6 @@
             <translation>度</translation>
         </message>
         <message>
-            <source>Delay recording (scroll to adjust)</source>
-            <translation>延遲錄製（捲動調整）</translation>
-        </message>
-        <message>
             <source>Delete</source>
             <translation>刪除</translation>
         </message>
@@ -527,12 +495,12 @@
             <translation>距離描邊顏色 %1</translation>
         </message>
         <message>
-            <source>Distance stroke width %1</source>
-            <translation>距離描邊寬度 %1</translation>
+            <source>Distance stroke width</source>
+            <translation>距離描邊寬度</translation>
         </message>
         <message>
-            <source>Distance unit</source>
-            <translation>距離單位</translation>
+            <source>Distance stroke width %1</source>
+            <translation>距離描邊寬度 %1</translation>
         </message>
         <message>
             <source>Distribute horizontally</source>
@@ -651,8 +619,8 @@
             <translation>末端箭頭 空心三角形</translation>
         </message>
         <message>
-            <source>Endpoint scale (scroll to adjust)</source>
-            <translation>端點比例（捲動調整）</translation>
+            <source>Endpoint scale</source>
+            <translation>端點比例</translation>
         </message>
         <message>
             <source>Endpoint style</source>
@@ -775,6 +743,10 @@
             <translation>水平裁切</translation>
         </message>
         <message>
+            <source>Horizontal expansion</source>
+            <translation>水平擴展</translation>
+        </message>
+        <message>
             <source>Horizontal scrolling</source>
             <translation>水平捲動</translation>
         </message>
@@ -843,8 +815,8 @@
             <translation>已啟用緊湊配置</translation>
         </message>
         <message>
-            <source>Layout spacing (scroll to adjust; click to reset to 0)</source>
-            <translation>配置間距（捲動調整；點擊重設為 0）</translation>
+            <source>Layout spacing</source>
+            <translation>版面配置間距</translation>
         </message>
         <message>
             <source>Leader line</source>
@@ -871,8 +843,8 @@
             <translation>小寫字母</translation>
         </message>
         <message>
-            <source>Magnification factor (scroll to adjust)</source>
-            <translation>放大倍率（捲動調整）</translation>
+            <source>Magnification factor</source>
+            <translation>放大倍率</translation>
         </message>
         <message>
             <source>Magnifier</source>
@@ -889,6 +861,10 @@
         <message>
             <source>Magnifier stroke color %1</source>
             <translation>放大鏡描邊顏色 %1</translation>
+        </message>
+        <message>
+            <source>Magnifier stroke width</source>
+            <translation>放大鏡描邊寬度</translation>
         </message>
         <message>
             <source>Magnifier stroke width %1</source>
@@ -913,10 +889,6 @@
         <message>
             <source>Mixed</source>
             <translation>混合</translation>
-        </message>
-        <message>
-            <source>More distance units</source>
-            <translation>更多距離單位</translation>
         </message>
         <message>
             <source>Mosaic</source>
@@ -1083,6 +1055,10 @@
             <translation>進度條顏色</translation>
         </message>
         <message>
+            <source>Progress bar size</source>
+            <translation>進度條大小</translation>
+        </message>
+        <message>
             <source>Punctuation</source>
             <translation>標點符號</translation>
         </message>
@@ -1133,6 +1109,10 @@
         <message>
             <source>Recording format</source>
             <translation>錄製格式</translation>
+        </message>
+        <message>
+            <source>Recording start delay</source>
+            <translation>錄製開始延遲</translation>
         </message>
         <message>
             <source>Rectangle</source>
@@ -1219,10 +1199,6 @@
             <translation>選取範圍背景不透明度</translation>
         </message>
         <message>
-            <source>Selection background opacity (scroll to adjust; click to reset to 0%)</source>
-            <translation>選取範圍背景不透明度（捲動調整；點擊重設為 0%）</translation>
-        </message>
-        <message>
             <source>Send backward</source>
             <translation>下移一層</translation>
         </message>
@@ -1263,6 +1239,10 @@
             <translation>序號字型</translation>
         </message>
         <message>
+            <source>Sequence number font size</source>
+            <translation>序號字型大小</translation>
+        </message>
+        <message>
             <source>Sequence number font size %1px</source>
             <translation>序號字型大小 %1 像素</translation>
         </message>
@@ -1281,6 +1261,10 @@
         <message>
             <source>Shape</source>
             <translation>圖形</translation>
+        </message>
+        <message>
+            <source>Sharp magnification</source>
+            <translation>銳利放大</translation>
         </message>
         <message>
             <source>Show QR code</source>
@@ -1459,12 +1443,48 @@
             <translation>描邊顏色 %1</translation>
         </message>
         <message>
+            <source>Stroke width</source>
+            <translation>描邊寬度</translation>
+        </message>
+        <message>
             <source>Stroke width %1</source>
             <translation>描邊寬度 %1</translation>
         </message>
         <message>
             <source>Subtract screenshot region</source>
             <translation>減去截圖區域</translation>
+        </message>
+        <message>
+            <source>Symbol annotation</source>
+            <translation>符號標註</translation>
+        </message>
+        <message>
+            <source>Symbol stroke color</source>
+            <translation>符號描邊顏色</translation>
+        </message>
+        <message>
+            <source>Symbol stroke color %1</source>
+            <translation>符號描邊顏色 %1</translation>
+        </message>
+        <message>
+            <source>Symbol stroke width</source>
+            <translation>符號描邊寬度</translation>
+        </message>
+        <message>
+            <source>Symbol stroke width %1</source>
+            <translation>符號描邊寬度 %1</translation>
+        </message>
+        <message>
+            <source>Symbol type</source>
+            <translation>符號類型</translation>
+        </message>
+        <message>
+            <source>Symbol width</source>
+            <translation>符號寬度</translation>
+        </message>
+        <message>
+            <source>Symbol width %1 (%2px)</source>
+            <translation>符號寬度 %1（%2 像素）</translation>
         </message>
         <message>
             <source>Table recognition</source>
@@ -1523,8 +1543,8 @@
             <translation>文字背景顏色透明</translation>
         </message>
         <message>
-            <source>Text background corner radius (scroll to adjust)</source>
-            <translation>文字背景圓角半徑（捲動調整）</translation>
+            <source>Text background corner radius</source>
+            <translation>文字背景圓角半徑</translation>
         </message>
         <message>
             <source>Text block</source>
@@ -1541,6 +1561,10 @@
         <message>
             <source>Text font family</source>
             <translation>文字字型</translation>
+        </message>
+        <message>
+            <source>Text font size</source>
+            <translation>文字字型大小</translation>
         </message>
         <message>
             <source>Text font size %1 (%2px)</source>
@@ -1615,6 +1639,10 @@
             <translation>垂直裁切</translation>
         </message>
         <message>
+            <source>Vertical expansion</source>
+            <translation>垂直擴展</translation>
+        </message>
+        <message>
             <source>Vertical scrolling</source>
             <translation>垂直捲動</translation>
         </message>
@@ -1643,20 +1671,20 @@
             <translation>浮水印字型</translation>
         </message>
         <message>
+            <source>Watermark font size</source>
+            <translation>浮水印字型大小</translation>
+        </message>
+        <message>
             <source>Watermark font size %1 (%2px)</source>
             <translation>浮水印字型大小 %1（%2 像素）</translation>
         </message>
         <message>
-            <source>Watermark gap</source>
+            <source>Watermark spacing</source>
             <translation>浮水印間距</translation>
         </message>
         <message>
             <source>Watermark text</source>
             <translation>浮水印文字</translation>
-        </message>
-        <message>
-            <source>Webcam shape</source>
-            <translation>攝影機形狀</translation>
         </message>
         <message>
             <source>Webcam size</source>

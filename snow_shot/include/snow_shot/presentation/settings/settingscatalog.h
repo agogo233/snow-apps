@@ -95,10 +95,12 @@ enum class SettingsSelectBinding {
     PinMouseWheelZoomMode,
     PinTextSelectionOnRecognitionResults,
     PinDuplicateContentAction,
+    PinImageScalingEffect,
     FloatingToolbarDropBehavior,
     PinDoubleClickAction,
     PinMiddleClickAction,
     ScreenRecordingClarity,
+    ScreenRecordingAudioQuality,
     ScreenRecordingFrameRate,
     AnimatedImageClarity,
     AnimatedImageFrameRate,
@@ -150,6 +152,7 @@ enum class SettingsSwitchBinding {
     ScreenshotQuickSelectionModification,
     ScreenshotShowCursor,
     ScreenshotCaptureUiInScrollingScreenshot,
+    ScreenshotPlayShutterSoundOnExport,
     ScreenshotConfirmBeforeExitingViaShortcut,
     ScreenshotAutoRecognizeQrCode,
     ScreenshotRestoreOriginalScreenColors,
@@ -183,6 +186,7 @@ enum class SettingsSwitchBinding {
     ScreenRecordingNotifyAfterExportCompletes,
     ScreenRecordingDeleteFilesOnRecordingClose,
     DisableShortcutsOnFocusedFullscreen,
+    ContextMenuMerge,
     McpEnabled,
     AutoStartAtBoot,
     LaunchAsAdministrator,
@@ -217,6 +221,7 @@ enum class SettingsMultiSelectBinding {
     ContextMenuOptions,
     FullscreenDisableScope,
     ScreenshotShutterSoundNotification,
+    PinIgnoredExportImageProcessing,
     FirstExportTask,
     LastExportTask =
         static_cast<int>(FirstExportTask) + static_cast<int>(storage::exportTaskRows.size()) - 1,
@@ -258,6 +263,7 @@ enum class SettingsSliderBinding {
     SkinMaskOpacity,
     PinMouseWheelOpacityStep,
     PinMouseWheelZoomStep,
+    PinBorderWidth,
 };
 
 struct SettingsSliderDefinition {
@@ -556,6 +562,7 @@ enum class SettingsSectionReset {
     PinToScreen,
     PinToScreenBehavior,
     PinTextStyle,
+    PinImageRendering,
     Tray,
     FloatingToolbar,
     RadialMenu,

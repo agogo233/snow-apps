@@ -54,13 +54,14 @@ namespace snow_shot::presentation::settings {
 namespace {
 const QString kContextMenuModeKey = QStringLiteral("system/context_menu_mode");
 const QString kContextMenuOptionsKey = QStringLiteral("system/context_menu_options");
+const QString kContextMenuMergeKey = QStringLiteral("system/context_menu_merge");
 const QString kMenuShortcutPrefix = QStringLiteral("context_menu_shortcuts/");
 
 #ifdef Q_OS_WIN
 const QString kPowerQoSKey = QStringLiteral("system/power_qos");
 
 QStringList menuSettingKeys() {
-    QStringList keys{kContextMenuModeKey, kContextMenuOptionsKey};
+    QStringList keys{kContextMenuModeKey, kContextMenuOptionsKey, kContextMenuMergeKey};
     for (const auto id : platform::windows::shellActionIds)
         keys.append(kMenuShortcutPrefix + QString::fromLatin1(id));
     return keys;
@@ -673,12 +674,16 @@ QVariant BuiltInSettingsBackend::selectValue(SettingsSelectBinding binding) cons
         return storage::PinToScreenSettings().middleMouseButtonAction();
     case SettingsSelectBinding::PinDuplicateContentAction:
         return storage::PinToScreenSettings().duplicateContentAction();
+    case SettingsSelectBinding::PinImageScalingEffect:
+        return storage::PinToScreenSettings().imageScalingEffect();
     case SettingsSelectBinding::FloatingToolbarDropBehavior:
         return storage::FloatingToolbarSettings().dropBehavior();
     case SettingsSelectBinding::PinTextSelectionOnRecognitionResults:
         return storage::PinToScreenSettings().textSelectionOnRecognitionResults();
     case SettingsSelectBinding::PinMouseWheelZoomMode:
         return storage::PinToScreenSettings().mouseWheelZoomMode();
+    case SettingsSelectBinding::ScreenRecordingAudioQuality:
+        return storage::RecordingSettings().audioQuality();
     case SettingsSelectBinding::ScreenRecordingClarity:
         return storage::RecordingSettings().screenRecordingClarity();
     case SettingsSelectBinding::ScreenRecordingFrameRate:
@@ -950,11 +955,15 @@ bool BuiltInSettingsBackend::applySelectValue(SettingsSelectBinding binding,
         return storage::FloatingToolbarSettings().setDropBehavior(value.toString());
     case SettingsSelectBinding::PinDuplicateContentAction:
         return storage::PinToScreenSettings().setDuplicateContentAction(value.toString());
+    case SettingsSelectBinding::PinImageScalingEffect:
+        return storage::PinToScreenSettings().setImageScalingEffect(value.toString());
     case SettingsSelectBinding::PinTextSelectionOnRecognitionResults:
         return storage::PinToScreenSettings().setTextSelectionOnRecognitionResults(
             value.toString());
     case SettingsSelectBinding::PinMouseWheelZoomMode:
         return storage::PinToScreenSettings().setMouseWheelZoomMode(value.toString());
+    case SettingsSelectBinding::ScreenRecordingAudioQuality:
+        return storage::RecordingSettings().setAudioQuality(value.toString());
     case SettingsSelectBinding::ScreenRecordingClarity:
         return storage::RecordingSettings().setScreenRecordingClarity(value.toString());
     case SettingsSelectBinding::ScreenRecordingFrameRate:
@@ -1040,6 +1049,8 @@ bool BuiltInSettingsBackend::switchValue(SettingsSwitchBinding binding) const {
 #else
         return false;
 #endif
+    case SettingsSwitchBinding::ScreenshotPlayShutterSoundOnExport:
+        return storage::ScreenshotSettings().playShutterSoundOnExport();
     case SettingsSwitchBinding::ScreenshotConfirmBeforeExitingViaShortcut:
         return storage::ScreenshotSettings().confirmBeforeExitingViaShortcut();
     case SettingsSwitchBinding::ScreenshotRestoreOriginalScreenColors:
@@ -1124,6 +1135,11 @@ bool BuiltInSettingsBackend::switchValue(SettingsSwitchBinding binding) const {
         return storage::RecordingSettings().deleteFilesOnRecordingClose();
     case SettingsSwitchBinding::DisableShortcutsOnFocusedFullscreen:
         return storage::GlobalShortcutSettings().disableOnFocusedFullscreenWindow();
+    case SettingsSwitchBinding::ContextMenuMerge:
+        return storage::ApplicationStorage::instance()
+            .configuration()
+            .value(kContextMenuMergeKey)
+            .toBool();
     case SettingsSwitchBinding::McpEnabled:
         return storage::ApplicationStorage::instance()
             .configuration()
@@ -1353,6 +1369,9 @@ bool BuiltInSettingsBackend::applySwitchValue(SettingsSwitchBinding binding, boo
         return false;
 #endif
     }
+    if (binding == SettingsSwitchBinding::ScreenshotPlayShutterSoundOnExport) {
+        return storage::ScreenshotSettings().setPlayShutterSoundOnExport(value);
+    }
     if (binding == SettingsSwitchBinding::ScreenshotConfirmBeforeExitingViaShortcut) {
         return storage::ScreenshotSettings().setConfirmBeforeExitingViaShortcut(value);
     }
@@ -1514,6 +1533,8 @@ bool BuiltInSettingsBackend::applySwitchValue(SettingsSwitchBinding binding, boo
     if (binding == SettingsSwitchBinding::DisableShortcutsOnFocusedFullscreen) {
         return storage::GlobalShortcutSettings().setDisableOnFocusedFullscreenWindow(value);
     }
+    if (binding == SettingsSwitchBinding::ContextMenuMerge)
+        return applyContextMenuSettings({{kContextMenuMergeKey, value}});
     if (binding == SettingsSwitchBinding::McpEnabled) {
         const bool accepted = storage::ApplicationStorage::instance().configuration().setValue(
             QStringLiteral("mcp/enabled"), value);
@@ -1567,6 +1588,7 @@ bool BuiltInSettingsBackend::applySwitchValue(SettingsSwitchBinding binding, boo
     case SettingsSwitchBinding::ScreenshotShowCursor:
     case SettingsSwitchBinding::ScreenshotCaptureUiInScrollingScreenshot:
     case SettingsSwitchBinding::ScreenshotAutoRecognizeQrCode:
+    case SettingsSwitchBinding::ScreenshotPlayShutterSoundOnExport:
     case SettingsSwitchBinding::ScreenshotConfirmBeforeExitingViaShortcut:
     case SettingsSwitchBinding::ScreenshotRestoreOriginalScreenColors:
     case SettingsSwitchBinding::ScreenshotCopyImageFileToClipboard:
@@ -1599,6 +1621,7 @@ bool BuiltInSettingsBackend::applySwitchValue(SettingsSwitchBinding binding, boo
     case SettingsSwitchBinding::ScreenRecordingNotifyAfterExportCompletes:
     case SettingsSwitchBinding::ScreenRecordingDeleteFilesOnRecordingClose:
     case SettingsSwitchBinding::DisableShortcutsOnFocusedFullscreen:
+    case SettingsSwitchBinding::ContextMenuMerge:
     case SettingsSwitchBinding::McpEnabled:
     case SettingsSwitchBinding::AutoStartAtBoot:
     case SettingsSwitchBinding::LaunchAsAdministrator:
@@ -1746,6 +1769,8 @@ QVariantList BuiltInSettingsBackend::multiSelectValue(SettingsMultiSelectBinding
         for (const QString& value : storage::GlobalShortcutSettings().fullscreenDisableScope()) {
             values.push_back(value);
         }
+    } else if (binding == SettingsMultiSelectBinding::PinIgnoredExportImageProcessing) {
+        return QVariant(storage::PinToScreenSettings().ignoredExportImageProcessing()).toList();
     }
     return values;
 }
@@ -1777,6 +1802,9 @@ bool BuiltInSettingsBackend::applyMultiSelectValue(SettingsMultiSelectBinding bi
     if (binding == SettingsMultiSelectBinding::FullscreenDisableScope) {
         return storage::GlobalShortcutSettings().setFullscreenDisableScope(tools);
     }
+    if (binding == SettingsMultiSelectBinding::PinIgnoredExportImageProcessing) {
+        return storage::PinToScreenSettings().setIgnoredExportImageProcessing(tools);
+    }
     return false;
 }
 
@@ -1798,6 +1826,8 @@ int BuiltInSettingsBackend::sliderValue(SettingsSliderBinding binding) const {
         return storage::ScreenshotSettings().imageQuality();
     case SettingsSliderBinding::ScreenRecordingVideoQuality:
         return storage::RecordingSettings().videoQuality();
+    case SettingsSliderBinding::PinBorderWidth:
+        return storage::PinToScreenSettings().borderWidth();
     case SettingsSliderBinding::PinMouseWheelOpacityStep:
         return storage::PinToScreenSettings().mouseWheelOpacityStep();
     case SettingsSliderBinding::PinMouseWheelZoomStep:
@@ -1824,6 +1854,8 @@ bool BuiltInSettingsBackend::applySliderValue(SettingsSliderBinding binding, int
         return storage::ScreenshotSettings().setImageQuality(value);
     case SettingsSliderBinding::ScreenRecordingVideoQuality:
         return storage::RecordingSettings().setVideoQuality(value);
+    case SettingsSliderBinding::PinBorderWidth:
+        return storage::PinToScreenSettings().setBorderWidth(value);
     case SettingsSliderBinding::PinMouseWheelOpacityStep:
         return storage::PinToScreenSettings().setMouseWheelOpacityStep(value);
     case SettingsSliderBinding::PinMouseWheelZoomStep:
@@ -2200,9 +2232,7 @@ BuiltInSettingsBackend::validateLocalShortcut(SettingsLocalShortcutScope scope,
                   !storage::ScreenshotShortcutSettings::isReservedShortcutAllowed(shortcutId,
                                                                                   canonical)
             : scope == SettingsLocalShortcutScope::Drawing &&
-                  storage::DrawingShortcutSettings::isReservedShortcut(canonical) &&
-                  !storage::DrawingShortcutSettings::isReservedShortcutAllowed(shortcutId,
-                                                                               canonical);
+                  storage::DrawingShortcutSettings::isReservedShortcut(canonical);
     if (reserved) {
         return {canonical.portableText, false, GlobalShortcutFailureReason::InvalidShortcut,
                 canonical};
@@ -2902,6 +2932,9 @@ SettingsResetResult BuiltInSettingsBackend::resetSectionWithResults(SettingsSect
                    {QStringLiteral("screenshot/shutter_sound_notification"),
                     storage::ConfigurationSchema::defaultValue(
                         QStringLiteral("screenshot/shutter_sound_notification"))},
+                   {QStringLiteral("screenshot/play_shutter_sound_on_export"),
+                    storage::ConfigurationSchema::defaultValue(
+                        QStringLiteral("screenshot/play_shutter_sound_on_export"))},
                    {QStringLiteral("screenshot/auto_recognize_qr_code"),
                     storage::ConfigurationSchema::defaultValue(
                         QStringLiteral("screenshot/auto_recognize_qr_code"))},
@@ -3033,9 +3066,13 @@ SettingsResetResult BuiltInSettingsBackend::resetSectionWithResults(SettingsSect
             },
             storage::ConfigurationWriteOrigin::Reset);
     case SettingsSectionReset::PinTextStyle:
+    case SettingsSectionReset::PinImageRendering:
         return resetValues(sectionDefaults(reset));
     case SettingsSectionReset::PinToScreen:
         return resetValues({
+            {QStringLiteral("pin_to_screen/border_width"),
+             storage::ConfigurationSchema::defaultValue(
+                 QStringLiteral("pin_to_screen/border_width"))},
             {QStringLiteral("pin_to_screen/show_border_by_default"),
              storage::ConfigurationSchema::defaultValue(
                  QStringLiteral("pin_to_screen/show_border_by_default"))},
@@ -3102,6 +3139,9 @@ SettingsResetResult BuiltInSettingsBackend::resetSectionWithResults(SettingsSect
             {QStringLiteral("pin_to_screen/auto_resize_window"),
              storage::ConfigurationSchema::defaultValue(
                  QStringLiteral("pin_to_screen/auto_resize_window"))},
+            {QStringLiteral("pin_to_screen/ignore_image_processing_on_export"),
+             storage::ConfigurationSchema::defaultValue(
+                 QStringLiteral("pin_to_screen/ignore_image_processing_on_export"))},
         });
     case SettingsSectionReset::FloatingToolbar:
         return resetValues({
@@ -3134,6 +3174,9 @@ SettingsResetResult BuiltInSettingsBackend::resetSectionWithResults(SettingsSect
             {QStringLiteral("screen_recording/post_processing_effect"),
              storage::ConfigurationSchema::defaultValue(
                  QStringLiteral("screen_recording/post_processing_effect"))},
+            {QStringLiteral("screen_recording/progress_bar_size"),
+             storage::ConfigurationSchema::defaultValue(
+                 QStringLiteral("screen_recording/progress_bar_size"))},
             {QStringLiteral("screen_recording/progress_bar_color"),
              storage::ConfigurationSchema::defaultValue(
                  QStringLiteral("screen_recording/progress_bar_color"))},
@@ -3158,6 +3201,9 @@ SettingsResetResult BuiltInSettingsBackend::resetSectionWithResults(SettingsSect
             {QStringLiteral("screen_recording/output_format"),
              storage::ConfigurationSchema::defaultValue(
                  QStringLiteral("screen_recording/output_format"))},
+            {QStringLiteral("screen_recording/last_trim_export_format"),
+             storage::ConfigurationSchema::defaultValue(
+                 QStringLiteral("screen_recording/last_trim_export_format"))},
             {QStringLiteral("screen_recording/mouse_trail_color"),
              storage::ConfigurationSchema::defaultValue(
                  QStringLiteral("screen_recording/mouse_trail_color"))},
@@ -3242,6 +3288,9 @@ SettingsResetResult BuiltInSettingsBackend::resetSectionWithResults(SettingsSect
             {QStringLiteral("screen_recording/encoding_preset"),
              storage::ConfigurationSchema::defaultValue(
                  QStringLiteral("screen_recording/encoding_preset"))},
+            {QStringLiteral("screen_recording/audio_quality"),
+             storage::ConfigurationSchema::defaultValue(
+                 QStringLiteral("screen_recording/audio_quality"))},
             {QStringLiteral("screen_recording/video_quality"),
              storage::ConfigurationSchema::defaultValue(
                  QStringLiteral("screen_recording/video_quality"))},
@@ -3263,8 +3312,10 @@ SettingsResetResult BuiltInSettingsBackend::resetSectionWithResults(SettingsSect
 #ifdef Q_OS_WIN
         const bool menuReset = applyContextMenuSettings(
             {{kContextMenuModeKey, configuration.defaultValue(kContextMenuModeKey)},
-             {kContextMenuOptionsKey, configuration.defaultValue(kContextMenuOptionsKey)}},
+             {kContextMenuOptionsKey, configuration.defaultValue(kContextMenuOptionsKey)},
+             {kContextMenuMergeKey, configuration.defaultValue(kContextMenuMergeKey)}},
             storage::ConfigurationWriteOrigin::Reset);
+        resetResult.fields.insert(QStringLiteral("system.context-menu-merge"), {menuReset, {}});
         resetResult.fields.insert(QStringLiteral("system.context-menu-options"), {menuReset, {}});
         resetResult.fields.insert(QStringLiteral("system.context-menu-mode"), {menuReset, {}});
 #endif

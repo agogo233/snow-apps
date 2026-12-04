@@ -705,6 +705,10 @@
             <translation>添加模型</translation>
         </message>
         <message>
+            <source>Allow reasoning when on. When off, disable reasoning or use the lowest supported effort</source>
+            <translation>开启时允许模型推理。关闭时禁用推理或使用模型支持的最低推理强度</translation>
+        </message>
+        <message>
             <source>Allow this model to convert images to Markdown and HTML</source>
             <translation>允许此模型将图像转换为 Markdown 和 HTML</translation>
         </message>
@@ -773,8 +777,16 @@
             <translation>请输入不含 /chat/completions 的基础 URL</translation>
         </message>
         <message>
-            <source>Explicitly enable or disable reasoning in model requests</source>
-            <translation>在模型请求中显式开启或关闭推理</translation>
+            <source>GLM</source>
+            <translation>GLM</translation>
+        </message>
+        <message>
+            <source>Gemini</source>
+            <translation>Gemini</translation>
+        </message>
+        <message>
+            <source>Kimi</source>
+            <translation>Kimi</translation>
         </message>
         <message>
             <source>Maximum simultaneous translation and image conversion requests for this model (1-16)</source>
@@ -868,10 +880,6 @@
             <translation>箭头</translation>
         </message>
         <message>
-            <source>Bracket annotation</source>
-            <translation>括号标注</translation>
-        </message>
-        <message>
             <source>Brush</source>
             <translation>画笔</translation>
         </message>
@@ -946,6 +954,10 @@
         <message>
             <source>Spotlight</source>
             <translation>聚光灯</translation>
+        </message>
+        <message>
+            <source>Symbol annotation</source>
+            <translation>符号标注</translation>
         </message>
         <message>
             <source>Text</source>
@@ -1608,6 +1620,10 @@
             <translation>隐藏的工具</translation>
         </message>
         <message>
+            <source>Image editing</source>
+            <translation>图像编辑</translation>
+        </message>
+        <message>
             <source>LaTeX formula recognition</source>
             <translation>LaTeX 公式识别</translation>
         </message>
@@ -1826,6 +1842,10 @@
             <translation>添加遮罩以高亮显示文本识别结果</translation>
         </message>
         <message>
+            <source>Add screenshot region</source>
+            <translation>添加截图区域</translation>
+        </message>
+        <message>
             <source>Adjust MP4 quality and file size</source>
             <translation>调整 MP4 画质和文件大小</translation>
         </message>
@@ -1990,6 +2010,10 @@
             <translation>在「复制当前视图」复制图像时执行</translation>
         </message>
         <message>
+            <source>Applies when Normal screenshot is selected</source>
+            <translation>选择“普通截图”时生效</translation>
+        </message>
+        <message>
             <source>Apply to recognized text when editing or copying</source>
             <translation>编辑或复制识别文字时应用</translation>
         </message>
@@ -2008,6 +2032,10 @@
         <message>
             <source>Ask for confirmation when using the cancel screenshot shortcut</source>
             <translation>使用“取消截图”快捷键时请求确认</translation>
+        </message>
+        <message>
+            <source>Audio quality</source>
+            <translation>音频质量</translation>
         </message>
         <message>
             <source>Auto</source>
@@ -2166,6 +2194,10 @@
             <translation>边框颜色</translation>
         </message>
         <message>
+            <source>Border width</source>
+            <translation>边框宽度</translation>
+        </message>
+        <message>
             <source>Bottom center</source>
             <translation>底部居中</translation>
         </message>
@@ -2176,10 +2208,6 @@
         <message>
             <source>Bottom right</source>
             <translation>右下角</translation>
-        </message>
-        <message>
-            <source>Bracket annotation</source>
-            <translation>括号标注</translation>
         </message>
         <message>
             <source>Browse</source>
@@ -3034,6 +3062,10 @@
             <translation>复制最新选区</translation>
         </message>
         <message>
+            <source>Each group's main button shows the active tool's icon and tooltip. When the group has no active tool, it shows the first item in its popover.</source>
+            <translation>分组主按钮显示当前工具的图标和工具提示。分组内没有选中的工具时，主按钮显示弹出面板中的第一项。</translation>
+        </message>
+        <message>
             <source>Edit images</source>
             <translation>进行图像编辑</translation>
         </message>
@@ -3310,6 +3342,10 @@
             <translation>翻译前整理识别出的文本</translation>
         </message>
         <message>
+            <source>Group two or more checked actions in a submenu in the classic File Explorer context menu</source>
+            <translation>在文件资源管理器的经典右键菜单中，将两个或更多已勾选的操作合并到一个子菜单</translation>
+        </message>
+        <message>
             <source>H.264</source>
             <translation>H.264</translation>
         </message>
@@ -3370,6 +3406,10 @@
             <translation>高</translation>
         </message>
         <message>
+            <source>Highest</source>
+            <translation>最高</translation>
+        </message>
+        <message>
             <source>Highlight</source>
             <translation>高亮</translation>
         </message>
@@ -3384,6 +3424,10 @@
         <message>
             <source>Icon</source>
             <translation>图标</translation>
+        </message>
+        <message>
+            <source>Ignore image processing on export</source>
+            <translation>导出时忽略图像处理</translation>
         </message>
         <message>
             <source>Image and document files</source>
@@ -3418,6 +3462,10 @@
             <translation>图像格式</translation>
         </message>
         <message>
+            <source>Image processing options</source>
+            <translation>图像处理选项</translation>
+        </message>
+        <message>
             <source>Image quality</source>
             <translation>图像质量</translation>
         </message>
@@ -3426,8 +3474,20 @@
             <translation>图像识别</translation>
         </message>
         <message>
+            <source>Image rendering</source>
+            <translation>图像渲染</translation>
+        </message>
+        <message>
+            <source>Image sampling for pinned content and scaled exports</source>
+            <translation>固定内容和缩放导出时的图像采样方式</translation>
+        </message>
+        <message>
             <source>Image save directory</source>
             <translation>图像保存目录</translation>
+        </message>
+        <message>
+            <source>Image scaling effect</source>
+            <translation>图像缩放效果</translation>
         </message>
         <message>
             <source>Image size</source>
@@ -3552,10 +3612,6 @@
         <message>
             <source>Keep the Snow Shot save dialog open after saving to show the result</source>
             <translation>保存后保持 Snow Shot 保存对话框打开，以显示保存结果</translation>
-        </message>
-        <message>
-            <source>Keep the first button of each toolbar group visible instead of the last used button</source>
-            <translation>工具栏的每个分组始终显示第一个按钮，而不是上次使用的按钮</translation>
         </message>
         <message>
             <source>Keep the recognition process running to avoid startup delays. Uses memory while idle</source>
@@ -3750,6 +3806,10 @@
             <translation>菜单选项</translation>
         </message>
         <message>
+            <source>Merge Windows context menu items</source>
+            <translation>合并 Windows 右键菜单项</translation>
+        </message>
+        <message>
             <source>Microphone</source>
             <translation>麦克风</translation>
         </message>
@@ -3912,6 +3972,10 @@
         <message>
             <source>Only when displayed</source>
             <translation>仅在显示时</translation>
+        </message>
+        <message>
+            <source>Opacity</source>
+            <translation>不透明度</translation>
         </message>
         <message>
             <source>Open a canvas on the current display or toggle click-through</source>
@@ -4168,6 +4232,10 @@
         <message>
             <source>Play saved GIF, APNG, and WebP recordings repeatedly</source>
             <translation>循环播放保存的 GIF、APNG 和 WebP 录制文件</translation>
+        </message>
+        <message>
+            <source>Play shutter sound on export</source>
+            <translation>导出时播放快门声</translation>
         </message>
         <message>
             <source>Portrait A4</source>
@@ -4570,8 +4638,8 @@
             <translation>保存位置、剪贴板行为、历史与清理</translation>
         </message>
         <message>
-            <source>Save system audio and microphone audio as separate MP4 tracks for independent editing. Most players play one track at a time</source>
-            <translation>将系统音频和麦克风音频保存为独立的 MP4 音轨，以便分别编辑。大多数播放器一次只播放一个音轨</translation>
+            <source>Save system audio and microphone audio as separate MP4 or M4A tracks for independent editing. Most players play one track at a time</source>
+            <translation>将系统音频和麦克风音频保存为 MP4 或 M4A 文件中的独立音轨，方便分别编辑。大多数播放器每次只播放一条音轨</translation>
         </message>
         <message>
             <source>Save the confirmed screenshot selection to a file</source>
@@ -4584,6 +4652,10 @@
         <message>
             <source>Saved screenshots</source>
             <translation>已保存截图</translation>
+        </message>
+        <message>
+            <source>Scale</source>
+            <translation>缩放</translation>
         </message>
         <message>
             <source>Scale down to 28.6% (350%)</source>
@@ -4870,6 +4942,10 @@
             <translation>设置截图选区的边框颜色</translation>
         </message>
         <message>
+            <source>Set the border width of pinned windows in logical pixels</source>
+            <translation>设置固定到屏幕窗口的边框宽度，单位为逻辑像素</translation>
+        </message>
+        <message>
             <source>Set the color and opacity outside the screenshot selection</source>
             <translation>设置截图选区外区域的颜色和不透明度</translation>
         </message>
@@ -4916,6 +4992,10 @@
         <message>
             <source>Set the shadow color of pinned screenshots while they have focus</source>
             <translation>设置固定到屏幕的截图获得焦点时的阴影颜色</translation>
+        </message>
+        <message>
+            <source>Set the target bitrate for each MP4 or M4A audio track</source>
+            <translation>设置每条 MP4 或 M4A 音轨的目标比特率</translation>
         </message>
         <message>
             <source>Set the zoom percentage levels used by the mouse wheel</source>
@@ -4968,6 +5048,14 @@
         <message>
             <source>Shared image export settings for screenshot and pin-to-screen windows</source>
             <translation>截图窗口和固定到屏幕窗口共用的图像导出设置</translation>
+        </message>
+        <message>
+            <source>Sharp</source>
+            <translation>锐利</translation>
+        </message>
+        <message>
+            <source>Sharp keeps pixel edges crisp when enlarging. Both modes smooth reductions</source>
+            <translation>锐利模式在放大时保留清晰的像素边缘。两种模式在缩小时均使用平滑采样</translation>
         </message>
         <message>
             <source>Shortcut hint opacity</source>
@@ -5086,16 +5174,16 @@
             <translation>在桌面上显示悬浮工具栏</translation>
         </message>
         <message>
+            <source>Show the recording format and audio source states in the recording region</source>
+            <translation>在录制区域内显示录制格式和音频源状态</translation>
+        </message>
+        <message>
             <source>Show the shadow on new pinned windows</source>
             <translation>在新建的固定到屏幕窗口中显示阴影</translation>
         </message>
         <message>
             <source>Show the sub-toolbar for the edit selection tool</source>
             <translation>显示编辑选区工具的子工具栏</translation>
-        </message>
-        <message>
-            <source>Show the video format and microphone and system audio status in the center of the motion preview area</source>
-            <translation>在动效预览区域中央显示视频格式以及麦克风和系统音频状态</translation>
         </message>
         <message>
             <source>Show toolbar</source>
@@ -5148,6 +5236,10 @@
         <message>
             <source>Smart selection</source>
             <translation>智能选择</translation>
+        </message>
+        <message>
+            <source>Smooth</source>
+            <translation>平滑</translation>
         </message>
         <message>
             <source>Snow Shot</source>
@@ -5298,8 +5390,16 @@
             <translation>描边颜色预设</translation>
         </message>
         <message>
+            <source>Subtract screenshot region</source>
+            <translation>减去截图区域</translation>
+        </message>
+        <message>
             <source>Switch window group</source>
             <translation>切换窗口分组</translation>
+        </message>
+        <message>
+            <source>Symbol annotation</source>
+            <translation>符号标注</translation>
         </message>
         <message>
             <source>Sync tool colors</source>
@@ -5480,6 +5580,14 @@
         <message>
             <source>Top right</source>
             <translation>右上角</translation>
+        </message>
+        <message>
+            <source>Transform</source>
+            <translation>变换</translation>
+        </message>
+        <message>
+            <source>Transform includes rotation and both flips</source>
+            <translation>变换包括旋转、水平翻转和垂直翻转</translation>
         </message>
         <message>
             <source>Translate selected text</source>

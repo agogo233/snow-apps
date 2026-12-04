@@ -154,7 +154,7 @@ SettingsItemDefinition screenshotTranslationItem() {
                           "Translate text in the confirmed screenshot selection"),
         {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Translate text"))},
         GlobalShortcutAction::ScreenshotTranslation,
-        []() { return custom_outlined_icons::OcrTranslate(); });
+        []() { return outlined_icons::Translation(); });
 }
 #endif
 
@@ -890,6 +890,17 @@ SettingsItemDefinition pinShowBorderByDefaultItem() {
         SettingsSwitchDefinition{SettingsSwitchBinding::PinShowBorderByDefault}};
 }
 
+SettingsItemDefinition pinBorderWidthItem() {
+    return {QStringLiteral("interface.pin-to-screen.border-width"),
+            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Border width")),
+            settingsText(QT_TRANSLATE_NOOP(
+                "SettingsCatalog", "Set the border width of pinned windows in logical pixels")),
+            {},
+            QStringLiteral("pin_to_screen/border_width"),
+            SettingsSliderDefinition{SettingsSliderBinding::PinBorderWidth,
+                                     settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "px"))}};
+}
+
 SettingsItemDefinition pinShowShadowByDefaultItem() {
     return {
         QStringLiteral("interface.pin-to-screen.show-shadow-by-default"),
@@ -1336,7 +1347,7 @@ SettingsItemDefinition translateSelectedTextItem() {
         QT_TRANSLATE_NOOP("SettingsCatalog", "Translate selected text"),
         QT_TRANSLATE_NOOP("SettingsCatalog", "Capture selected text and open it in translation"),
         {}, GlobalShortcutAction::TranslateSelectedText,
-        []() { return custom_outlined_icons::OcrTranslate(); });
+        []() { return outlined_icons::Translation(); });
 }
 #endif
 
@@ -1879,6 +1890,15 @@ SettingsItemDefinition screenshotShutterSoundNotificationItem() {
     };
 }
 
+SettingsItemDefinition screenshotPlayShutterSoundOnExportItem() {
+    return switchItem(
+        QStringLiteral("screenshot.play-shutter-sound-on-export"),
+        QT_TRANSLATE_NOOP("SettingsCatalog", "Play shutter sound on export"),
+        QT_TRANSLATE_NOOP("SettingsCatalog", "Applies when Normal screenshot is selected"),
+        QStringLiteral("screenshot/play_shutter_sound_on_export"),
+        SettingsSwitchBinding::ScreenshotPlayShutterSoundOnExport);
+}
+
 #if SNOW_SHOT_ENABLE_QR_RECOGNITION
 SettingsItemDefinition screenshotAutoRecognizeQrCodeItem() {
     return switchItem(
@@ -1925,7 +1945,7 @@ QVector<SettingsOptionDefinition> drawingSelectableToolOptions() {
         {QStringLiteral("angle"),
          settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Angle annotation"))},
         {QStringLiteral("bracket"),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Bracket annotation"))},
+         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Symbol annotation"))},
         {QStringLiteral("free-draw"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Brush"))},
         {QStringLiteral("rectangle-highlight"),
          settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Rectangle highlight"))},
@@ -2008,9 +2028,10 @@ SettingsItemDefinition drawingAlwaysShowFirstToolbarGroupButtonItem() {
     return switchItem(
         QStringLiteral("drawing.always-show-first-toolbar-group-button"),
         QT_TRANSLATE_NOOP("SettingsCatalog", "Keep group main buttons visible"),
-        QT_TRANSLATE_NOOP("SettingsCatalog",
-                          "Keep the first button of each toolbar group visible instead of the last "
-                          "used button"),
+        QT_TRANSLATE_NOOP(
+            "SettingsCatalog",
+            "Each group's main button shows the active tool's icon and tooltip. "
+            "When the group has no active tool, it shows the first item in its popover."),
         QStringLiteral("drawing/always_show_first_toolbar_group_button"),
         SettingsSwitchBinding::DrawingAlwaysShowFirstToolbarGroupButton,
         {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Last used tool"))});
@@ -2180,6 +2201,19 @@ SettingsItemDefinition pinDuplicateContentItem() {
           settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Repeat action"))}});
 }
 
+SettingsItemDefinition pinImageScalingEffectItem() {
+    return fixedSelectItem(
+        QStringLiteral("pin-to-screen.image-scaling-effect"),
+        QT_TRANSLATE_NOOP("SettingsCatalog", "Image scaling effect"),
+        QT_TRANSLATE_NOOP(
+            "SettingsCatalog",
+            "Sharp keeps pixel edges crisp when enlarging. Both modes smooth reductions"),
+        QStringLiteral("pin_to_screen/image_scaling_effect"),
+        SettingsSelectBinding::PinImageScalingEffect,
+        {{QStringLiteral("smooth"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Smooth"))},
+         {QStringLiteral("sharp"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Sharp"))}});
+}
+
 SettingsItemDefinition pinQuickTextAnnotationItem() {
     return switchItem(
         QStringLiteral("pin-to-screen.quick-annotation-for-selected-text"),
@@ -2221,6 +2255,28 @@ SettingsItemDefinition pinAutoResizeItem() {
             "Resize scrolling screenshots automatically to remain inside the monitor"),
         QStringLiteral("pin_to_screen/auto_resize_window"),
         SettingsSwitchBinding::PinAutoResizeWindow);
+}
+
+SettingsItemDefinition pinIgnoredExportImageProcessingItem() {
+    SettingsMultiSelectDefinition payload;
+    payload.binding = SettingsMultiSelectBinding::PinIgnoredExportImageProcessing;
+    payload.options = {
+        {QStringLiteral("opacity"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Opacity"))},
+        {QStringLiteral("scale"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Scale"))},
+        {QStringLiteral("transform"),
+         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Transform"))},
+    };
+    payload.placeholder =
+        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Image processing options"));
+    return {
+        QStringLiteral("pin-to-screen.ignore-image-processing-on-export"),
+        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Ignore image processing on export")),
+        settingsText(
+            QT_TRANSLATE_NOOP("SettingsCatalog", "Transform includes rotation and both flips")),
+        {},
+        QStringLiteral("pin_to_screen/ignore_image_processing_on_export"),
+        std::move(payload),
+    };
 }
 
 #if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
@@ -2379,21 +2435,33 @@ QVector<SettingsItemDefinition> screenRecordingVideoItems() {
                         QStringLiteral("screen_recording/frame_rate"),
                         SettingsSelectBinding::ScreenRecordingFrameRate,
                         frameRateOptions({5, 10, 15, 24, 30, 60, 120, 83})),
-        switchItem(
-            QStringLiteral("screen-recording.separate-audio-tracks"),
-            QT_TRANSLATE_NOOP("SettingsCatalog", "Record separate audio tracks"),
-            QT_TRANSLATE_NOOP("SettingsCatalog",
-                              "Save system audio and microphone audio as separate MP4 tracks for "
-                              "independent editing. Most players play one track at a time"),
-            QStringLiteral("screen_recording/separate_audio_tracks"),
-            SettingsSwitchBinding::SeparateRecordingAudioTracks),
         {QStringLiteral("screen-recording.video-quality"),
          settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Video quality")),
          settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Adjust MP4 quality and file size")),
          {},
          QStringLiteral("screen_recording/video_quality"),
          SettingsSliderDefinition{SettingsSliderBinding::ScreenRecordingVideoQuality,
-                                  settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "%"))}}};
+                                  settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "%"))}},
+        fixedSelectItem(
+            QStringLiteral("screen-recording.audio-quality"),
+            QT_TRANSLATE_NOOP("SettingsCatalog", "Audio quality"),
+            QT_TRANSLATE_NOOP("SettingsCatalog",
+                              "Set the target bitrate for each MP4 or M4A audio track"),
+            QStringLiteral("screen_recording/audio_quality"),
+            SettingsSelectBinding::ScreenRecordingAudioQuality,
+            {{QStringLiteral("medium"),
+              settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Medium"))},
+             {QStringLiteral("high"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "High"))},
+             {QStringLiteral("highest"),
+              settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Highest"))}}),
+        switchItem(QStringLiteral("screen-recording.separate-audio-tracks"),
+                   QT_TRANSLATE_NOOP("SettingsCatalog", "Record separate audio tracks"),
+                   QT_TRANSLATE_NOOP(
+                       "SettingsCatalog",
+                       "Save system audio and microphone audio as separate MP4 or M4A tracks for "
+                       "independent editing. Most players play one track at a time"),
+                   QStringLiteral("screen_recording/separate_audio_tracks"),
+                   SettingsSwitchBinding::SeparateRecordingAudioTracks)};
 }
 
 QVector<SettingsItemDefinition> screenRecordingAnimationItems() {
@@ -2487,13 +2555,14 @@ SettingsItemDefinition screenRecordingAutoHideToolbarItem() {
 }
 
 SettingsItemDefinition screenRecordingShowStatusPromptsItem() {
-    return switchItem(QStringLiteral("screen-recording.show-status-prompts"),
-                      QT_TRANSLATE_NOOP("SettingsCatalog", "Show recording status prompts"),
-                      QT_TRANSLATE_NOOP("SettingsCatalog",
-                                        "Show the video format and microphone and system audio "
-                                        "status in the center of the motion preview area"),
-                      QStringLiteral("screen_recording/show_status_prompts"),
-                      SettingsSwitchBinding::ScreenRecordingShowStatusPrompts);
+    return switchItem(
+        QStringLiteral("screen-recording.show-status-prompts"),
+        QT_TRANSLATE_NOOP("SettingsCatalog", "Show recording status prompts"),
+        QT_TRANSLATE_NOOP(
+            "SettingsCatalog",
+            "Show the recording format and audio source states in the recording region"),
+        QStringLiteral("screen_recording/show_status_prompts"),
+        SettingsSwitchBinding::ScreenRecordingShowStatusPrompts);
 }
 
 SettingsItemDefinition screenRecordingNotifyAfterExportCompletesItem() {
@@ -2639,6 +2708,15 @@ SettingsItemDefinition contextMenuOptionsItem() {
     };
 }
 
+SettingsItemDefinition contextMenuMergeItem() {
+    return switchItem(
+        QStringLiteral("system.context-menu-merge"),
+        QT_TRANSLATE_NOOP("SettingsCatalog", "Merge Windows context menu items"),
+        QT_TRANSLATE_NOOP("SettingsCatalog", "Group two or more checked actions in a submenu in "
+                                             "the classic File Explorer context menu"),
+        QStringLiteral("system/context_menu_merge"), SettingsSwitchBinding::ContextMenuMerge);
+}
+
 SettingsItemDefinition contextMenuModeItem() {
     return fixedSelectItem(
         QStringLiteral("system.context-menu-mode"),
@@ -2779,6 +2857,14 @@ QVector<SettingsItemDefinition> screenshotShortcutItems() {
                           QT_TRANSLATE_NOOP("SettingsCatalog", "Duplicate latest region"),
                           []() { return outlined_icons::Copy(); }),
         localShortcutItem(SettingsLocalShortcutScope::Screenshot,
+                          QStringLiteral("add_screenshot_region"),
+                          QT_TRANSLATE_NOOP("SettingsCatalog", "Add screenshot region"),
+                          []() { return custom_outlined_icons::ScreenshotRegionAdd(); }),
+        localShortcutItem(SettingsLocalShortcutScope::Screenshot,
+                          QStringLiteral("subtract_screenshot_region"),
+                          QT_TRANSLATE_NOOP("SettingsCatalog", "Subtract screenshot region"),
+                          []() { return custom_outlined_icons::ScreenshotRegionReduce(); }),
+        localShortcutItem(SettingsLocalShortcutScope::Screenshot,
                           QStringLiteral("toggle_cursor_visibility"),
                           QT_TRANSLATE_NOOP("SettingsCatalog", "Toggle cursor visibility"),
                           []() { return custom_outlined_icons::RecordingCursor(); }),
@@ -2821,6 +2907,9 @@ QVector<SettingsItemDefinition> screenshotShortcutItems() {
         localShortcutItem(SettingsLocalShortcutScope::Screenshot, QStringLiteral("save_as_file"),
                           QT_TRANSLATE_NOOP("SettingsCatalog", "Save as file"),
                           []() { return custom_outlined_icons::Save(); }),
+        localShortcutItem(SettingsLocalShortcutScope::Screenshot, QStringLiteral("image_editing"),
+                          QT_TRANSLATE_NOOP("SettingsCatalog", "Image editing"),
+                          []() { return custom_outlined_icons::ImageEditing(); }),
         localShortcutItem(SettingsLocalShortcutScope::Screenshot,
                           QStringLiteral("cancel_screenshot"),
                           QT_TRANSLATE_NOOP("SettingsCatalog", "Cancel screenshot"),
@@ -2844,7 +2933,7 @@ QVector<SettingsItemDefinition> screenshotOtherShortcutItems() {
         localShortcutItem(SettingsLocalShortcutScope::Screenshot,
                           QStringLiteral("qr_code_recognition"),
                           QT_TRANSLATE_NOOP("SettingsCatalog", "Barcode recognition"),
-                          []() { return custom_outlined_icons::ScanQrcode(); }),
+                          []() { return outlined_icons::Qrcode(); }),
 #endif
         localShortcutItem(SettingsLocalShortcutScope::Screenshot,
                           QStringLiteral("text_recognition"),
@@ -2858,7 +2947,7 @@ QVector<SettingsItemDefinition> screenshotOtherShortcutItems() {
         localShortcutItem(SettingsLocalShortcutScope::Screenshot,
                           QStringLiteral("text_translation"),
                           QT_TRANSLATE_NOOP("SettingsCatalog", "Text translation"),
-                          []() { return custom_outlined_icons::OcrTranslate(); }),
+                          []() { return outlined_icons::Translation(); }),
 #endif
     };
 }
@@ -2881,7 +2970,7 @@ QVector<SettingsItemDefinition> drawingShortcutItems() {
                           QT_TRANSLATE_NOOP("SettingsCatalog", "Distance annotation"),
                           []() { return custom_outlined_icons::DistanceAnnotation(); }),
         localShortcutItem(SettingsLocalShortcutScope::Drawing, QStringLiteral("bracket"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Bracket annotation"),
+                          QT_TRANSLATE_NOOP("SettingsCatalog", "Symbol annotation"),
                           []() { return custom_outlined_icons::BracketAnnotation(); }),
         localShortcutItem(SettingsLocalShortcutScope::Drawing, QStringLiteral("angle"),
                           QT_TRANSLATE_NOOP("SettingsCatalog", "Angle annotation"),
@@ -4257,6 +4346,7 @@ constexpr CatalogItemFactory catalogPageGeneralSectionSystemGeneralItems[] = {
 #endif
 #if defined(Q_OS_WIN)
     {contextMenuOptionsItem},
+    {contextMenuMergeItem},
     {contextMenuModeItem},
 #endif
     {updateModeItem},
@@ -4377,6 +4467,7 @@ constexpr CatalogItemFactory catalogPageScreenshotsSectionScreenshotSettingsItem
     {hiDpiImageScalingItem},
     {nullptr, &catalogItemScreenshotKeepAnnotationsEditableAfterPinningToScreen},
     {screenshotShutterSoundNotificationItem},
+    {screenshotPlayShutterSoundOnExportItem},
     {screenshotConfirmBeforeExitingViaShortcutItem},
 #if SNOW_SHOT_ENABLE_QR_RECOGNITION
     {screenshotAutoRecognizeQrCodeItem},
@@ -4540,6 +4631,7 @@ constexpr CatalogItemFactory catalogPagePinnedWindowsSectionPinToScreenSettingsI
     {pinTextSelectionItem},
     {pinQuickTextAnnotationItem},
     {pinAutoResizeItem},
+    {pinIgnoredExportImageProcessingItem},
     {pinDuplicateContentItem},
     {pinShakeWindowToHideOthersItem},
     {pinWheelOpacityStepItem},
@@ -4551,13 +4643,17 @@ constexpr CatalogItemFactory catalogPagePinnedWindowsSectionPinToScreenSettingsI
 };
 
 constexpr CatalogItemFactory catalogPagePinnedWindowsSectionPinToScreenItems[] = {
-    {pinShowBorderByDefaultItem}, {pinBorderColorItem},         {pinBorderActiveColorItem},
-    {pinLockedBorderColorItem},   {pinShowShadowByDefaultItem}, {pinShadowColorItem},
-    {pinShadowActiveColorItem},   {pinLockedShadowColorItem},
+    {pinShowBorderByDefaultItem}, {pinBorderWidthItem},       {pinBorderColorItem},
+    {pinBorderActiveColorItem},   {pinLockedBorderColorItem}, {pinShowShadowByDefaultItem},
+    {pinShadowColorItem},         {pinShadowActiveColorItem}, {pinLockedShadowColorItem},
 };
 
 constexpr CatalogItemFactory catalogPagePinnedWindowsSectionPinToScreenToolbarItems[] = {
     {pinnedToolbarEditorItem},
+};
+
+constexpr CatalogItemFactory catalogPagePinnedWindowsSectionImageRenderingItems[] = {
+    {pinImageScalingEffectItem},
 };
 
 constexpr CatalogSectionRecord catalogPagePinnedWindowsSections[] = {
@@ -4595,6 +4691,17 @@ constexpr CatalogSectionRecord catalogPagePinnedWindowsSections[] = {
         .collapsed = false,
     },
     {
+        .id = u"pin-to-screen-image-rendering",
+        .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Image rendering")),
+        .description = settingsText(QT_TRANSLATE_NOOP(
+            "SettingsCatalog", "Image sampling for pinned content and scaled exports")),
+        .reset = SettingsSectionReset::PinImageRendering,
+        .items = catalogPagePinnedWindowsSectionImageRenderingItems,
+        .factory = nullptr,
+        .layout = SettingsSectionItemLayout::VerticalList,
+        .collapsed = false,
+    },
+    {
         .id = u"pin-to-screen-toolbar",
         .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Action toolbar")),
         .description = settingsText(
@@ -4623,10 +4730,10 @@ constexpr CatalogRelatedLinkRecord catalogPagePinnedWindowsLinks[] = {
 };
 
 constexpr CatalogItemFactory catalogPageScreenRecordingSectionScreenRecordingCaptureItems[] = {
-    {screenRecordingCaptureToolbarItem},
 #if !defined(Q_OS_MACOS)
     {screenRecordingApiModeItem},
 #endif
+    {screenRecordingCaptureToolbarItem},
 };
 
 constexpr CatalogItemFactory catalogPageScreenRecordingSectionScreenRecordingActionToolbarItems[] =
@@ -6052,7 +6159,7 @@ TrayCommandManifest buildBuiltInTrayCommandManifest() {
           quick(QStringLiteral("quick.screenshot-translation"),
                 QT_TRANSLATE_NOOP("SettingsCatalog", "Text translation"),
                 GlobalShortcutAction::ScreenshotTranslation,
-                []() { return custom_outlined_icons::OcrTranslate(); }),
+                []() { return outlined_icons::Translation(); }),
           quick(QStringLiteral("quick.screenshot-scrolling"),
                 QT_TRANSLATE_NOOP("SettingsCatalog", "Scrolling screenshot"),
                 GlobalShortcutAction::ScreenshotScrolling,
@@ -6143,7 +6250,7 @@ TrayCommandManifest buildBuiltInTrayCommandManifest() {
           quick(QStringLiteral("quick.translate-selected-text"),
                 QT_TRANSLATE_NOOP("SettingsCatalog", "Translate selected text"),
                 GlobalShortcutAction::TranslateSelectedText,
-                []() { return custom_outlined_icons::OcrTranslate(); }),
+                []() { return outlined_icons::Translation(); }),
 #ifdef Q_OS_WIN
           quick(QStringLiteral("quick.toggle-window-under-cursor-always-on-top"),
                 QT_TRANSLATE_NOOP("SettingsCatalog",
@@ -6479,6 +6586,9 @@ QStringList SettingsCatalog::validationErrors() const {
                     case SettingsSelectBinding::PinDuplicateContentAction:
                         expectedKey = QStringLiteral("pin_to_screen/duplicate_content_action");
                         break;
+                    case SettingsSelectBinding::PinImageScalingEffect:
+                        expectedKey = QStringLiteral("pin_to_screen/image_scaling_effect");
+                        break;
                     case SettingsSelectBinding::FloatingToolbarDropBehavior:
                         expectedKey = QStringLiteral("floating_toolbar/drop_behavior");
                         break;
@@ -6488,6 +6598,9 @@ QStringList SettingsCatalog::validationErrors() const {
                         break;
                     case SettingsSelectBinding::PinMouseWheelZoomMode:
                         expectedKey = QStringLiteral("pin_to_screen/mouse_wheel_zoom_mode");
+                        break;
+                    case SettingsSelectBinding::ScreenRecordingAudioQuality:
+                        expectedKey = QStringLiteral("screen_recording/audio_quality");
                         break;
                     case SettingsSelectBinding::ScreenRecordingClarity:
                         expectedKey = QStringLiteral("screen_recording/clarity");
@@ -6650,6 +6763,9 @@ QStringList SettingsCatalog::validationErrors() const {
                         expectedKey =
                             QStringLiteral("screenshot/capture_ui_in_scrolling_screenshot");
                         break;
+                    case SettingsSwitchBinding::ScreenshotPlayShutterSoundOnExport:
+                        expectedKey = QStringLiteral("screenshot/play_shutter_sound_on_export");
+                        break;
                     case SettingsSwitchBinding::ScreenshotConfirmBeforeExitingViaShortcut:
                         expectedKey =
                             QStringLiteral("screenshot/confirm_before_exiting_via_shortcut");
@@ -6765,6 +6881,9 @@ QStringList SettingsCatalog::validationErrors() const {
                         expectedKey =
                             QStringLiteral("global_shortcuts/disable_on_focused_fullscreen_window");
                         break;
+                    case SettingsSwitchBinding::ContextMenuMerge:
+                        expectedKey = QStringLiteral("system/context_menu_merge");
+                        break;
                     case SettingsSwitchBinding::McpEnabled:
                         expectedKey = QStringLiteral("mcp/enabled");
                         break;
@@ -6826,6 +6945,10 @@ QStringList SettingsCatalog::validationErrors() const {
                         break;
                     case SettingsMultiSelectBinding::FullscreenDisableScope:
                         expectedKey = QStringLiteral("global_shortcuts/fullscreen_disable_scope");
+                        break;
+                    case SettingsMultiSelectBinding::PinIgnoredExportImageProcessing:
+                        expectedKey =
+                            QStringLiteral("pin_to_screen/ignore_image_processing_on_export");
                         break;
                     }
                     QSet<QString> configuredValues;
@@ -7019,6 +7142,9 @@ QStringList SettingsCatalog::validationErrors() const {
                         break;
                     case SettingsSliderBinding::SkinMaskOpacity:
                         expectedKey = QStringLiteral("interface/skin_mask_opacity");
+                        break;
+                    case SettingsSliderBinding::PinBorderWidth:
+                        expectedKey = QStringLiteral("pin_to_screen/border_width");
                         break;
                     case SettingsSliderBinding::PinMouseWheelOpacityStep:
                         expectedKey = QStringLiteral("pin_to_screen/mouse_wheel_opacity_step");

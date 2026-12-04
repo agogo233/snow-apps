@@ -169,6 +169,7 @@ void sharedRecognitionShortcutSurvivesUpgrade() {
     const auto retired = QStringLiteral("pin_to_screen_shortcuts/show_text_recognition_results");
     const auto saveAs = QStringLiteral("pin_to_screen_shortcuts/save_as_file");
     const auto defaultOcr = storage::ConfigurationSchema::defaultValue(shared);
+    const auto ocrCopy = QStringLiteral("screenshot_shortcuts/text_recognition_copy");
     const QJsonArray custom{QStringLiteral("F8")};
     const QJsonArray other{QStringLiteral("F9")};
     const QJsonArray quickSave{QStringLiteral("F7")};
@@ -205,9 +206,7 @@ void sharedRecognitionShortcutSurvivesUpgrade() {
                     upgraded.value(saveAs) ==
                         storage::ConfigurationSchema::normalize(saveAs, other).value &&
                     !upgraded.snapshot().contains(retired) &&
-                    upgraded.value(QStringLiteral("screenshot_shortcuts/text_recognition_copy"))
-                        .toArray()
-                        .isEmpty(),
+                    upgraded.value(ocrCopy) == storage::ConfigurationSchema::defaultValue(ocrCopy),
                 "upgrade preserves compatible pin OCR bindings and explicit screenshot choices");
         require(upgraded.flushNow().success &&
                     !QJsonDocument::fromJson(readBytes(path))
@@ -223,6 +222,7 @@ void sharedRecognitionShortcutSurvivesUpgrade() {
     auto document = storage::ConfigurationSchema::completeDefaultDocument();
     auto recognition = document.value(QStringLiteral("screenshot_shortcuts")).toObject();
     recognition.remove(QStringLiteral("text_recognition"));
+    recognition.insert(QStringLiteral("text_recognition_copy"), QJsonArray{});
     document.insert(QStringLiteral("screenshot_shortcuts"), recognition);
     auto pinned = document.value(QStringLiteral("pin_to_screen_shortcuts")).toObject();
     pinned.insert(QStringLiteral("save_as_file"), defaultOcr);
@@ -233,6 +233,8 @@ void sharedRecognitionShortcutSurvivesUpgrade() {
                 upgraded.value(saveAs) ==
                     storage::ConfigurationSchema::normalize(saveAs, defaultOcr).value,
             "a new shared OCR default preserves a pre-existing dedicated pin binding");
+    require(upgraded.value(ocrCopy) == QJsonArray{},
+            "an explicitly unset OCR copy binding survives configuration load");
 }
 
 void shadowedOcrCopyShortcutIsRemovedOnLoad() {
@@ -1170,7 +1172,7 @@ void settingsSchemaDefaultsAndValidationAreComplete() {
             defaultValue("pin_to_screen/automatic_text_recognition").toBool() &&
             defaultValue("pin_to_screen/auto_resize_window").toBool() &&
             defaultValue("screen_recording/clarity").toString() == QStringLiteral("1080p") &&
-            defaultValue("screen_recording/frame_rate").toInt() == 30 &&
+            defaultValue("screen_recording/frame_rate").toInt() == 24 &&
             defaultValue("screen_recording/animated_image_clarity").toString() ==
                 QStringLiteral("720p") &&
             defaultValue("screen_recording/animated_image_frame_rate").toInt() == 10 &&
@@ -1453,9 +1455,14 @@ void settingsSchemaDefaultsAndValidationAreComplete() {
           QStringLiteral("720p"), QStringLiteral("480p")}},
         {QStringLiteral("screen_recording/animated_image_clarity"),
          {QStringLiteral("1080p"), QStringLiteral("720p"), QStringLiteral("480p")}},
+        {QStringLiteral("screen_recording/audio_quality"),
+         {QStringLiteral("medium"), QStringLiteral("high"), QStringLiteral("highest")}},
         {QStringLiteral("screen_recording/output_format"),
-         {QStringLiteral("mp4"), QStringLiteral("gif"), QStringLiteral("apng"),
-          QStringLiteral("webp")}},
+         {QStringLiteral("mp4"), QStringLiteral("m4a"), QStringLiteral("gif"),
+          QStringLiteral("apng"), QStringLiteral("webp"), QStringLiteral("choose_at_export")}},
+        {QStringLiteral("screen_recording/last_trim_export_format"),
+         {QStringLiteral("mp4"), QStringLiteral("m4a"), QStringLiteral("gif"),
+          QStringLiteral("apng"), QStringLiteral("webp")}},
         {QStringLiteral("screen_recording/encoder"),
          {QStringLiteral("h264_hw"), QStringLiteral("h265_hw"), QStringLiteral("h264"),
           QStringLiteral("h265")}},
@@ -1681,8 +1688,12 @@ void screenshotUiSchemaRepairsStructuredValues() {
                      QJsonArray{QStringLiteral("text-recognition")},
                      QJsonArray{QStringLiteral("text-translation")},
                      QJsonArray{QStringLiteral("scrolling-screenshot")},
-                     QJsonArray{QStringLiteral("upload-to-cloud"), QStringLiteral("print"),
-                                QStringLiteral("quick-save"), QStringLiteral("save-as-file")},
+                     QJsonArray{QStringLiteral("image-editing"), QStringLiteral("upload-to-cloud"),
+#ifdef Q_OS_MACOS
+                                QStringLiteral("airdrop"),
+#endif
+                                QStringLiteral("print"), QStringLiteral("quick-save"),
+                                QStringLiteral("save-as-file")},
                      QJsonArray{QStringLiteral("separator")},
                      QJsonArray{QStringLiteral("cancel")},
                      QJsonArray{QStringLiteral("copy")},
@@ -1823,11 +1834,14 @@ void screenshotUiSchemaRepairsStructuredValues() {
             actionLayout.value(QStringLiteral("positions")).toArray() ==
                 QJsonArray{
                     QJsonArray{
-                        QStringLiteral("upload-to-cloud"), QStringLiteral("print"),
-                        QStringLiteral("quick-save"), QStringLiteral("save-as-file"),
-                        QStringLiteral("document-recognition"), QStringLiteral("table-recognition"),
-                        QStringLiteral("convert-to-markdown"), QStringLiteral("latex-recognition"),
-                        QStringLiteral("convert-to-html")},
+                        QStringLiteral("image-editing"), QStringLiteral("upload-to-cloud"),
+#ifdef Q_OS_MACOS
+                        QStringLiteral("airdrop"),
+#endif
+                        QStringLiteral("print"), QStringLiteral("quick-save"),
+                        QStringLiteral("save-as-file"), QStringLiteral("document-recognition"),
+                        QStringLiteral("table-recognition"), QStringLiteral("convert-to-markdown"),
+                        QStringLiteral("latex-recognition"), QStringLiteral("convert-to-html")},
                     QJsonArray{QStringLiteral("record-screen")},
                     QJsonArray{QStringLiteral("pin-window-to-screen"),
                                QStringLiteral("pin-to-screen")},
@@ -1845,16 +1859,29 @@ void screenshotUiSchemaRepairsStructuredValues() {
 
     const QJsonObject allHiddenActionLayout{
         {QStringLiteral("positions"), QJsonArray{}},
-        {QStringLiteral("hidden"),
-         QJsonArray{QStringLiteral("barcode-recognition"), QStringLiteral("table-recognition"),
-                    QStringLiteral("document-recognition"), QStringLiteral("convert-to-markdown"),
-                    QStringLiteral("convert-to-html"), QStringLiteral("latex-recognition"),
-                    QStringLiteral("record-screen"), QStringLiteral("pin-window-to-screen"),
-                    QStringLiteral("pin-to-screen"), QStringLiteral("text-recognition"),
-                    QStringLiteral("text-translation"), QStringLiteral("scrolling-screenshot"),
-                    QStringLiteral("upload-to-cloud"), QStringLiteral("print"),
-                    QStringLiteral("quick-save"), QStringLiteral("save-as-file"),
-                    QStringLiteral("separator"), QStringLiteral("cancel"), QStringLiteral("copy")}},
+        {QStringLiteral("hidden"), QJsonArray{QStringLiteral("barcode-recognition"),
+                                              QStringLiteral("table-recognition"),
+                                              QStringLiteral("document-recognition"),
+                                              QStringLiteral("convert-to-markdown"),
+                                              QStringLiteral("convert-to-html"),
+                                              QStringLiteral("latex-recognition"),
+                                              QStringLiteral("record-screen"),
+                                              QStringLiteral("pin-window-to-screen"),
+                                              QStringLiteral("pin-to-screen"),
+                                              QStringLiteral("text-recognition"),
+                                              QStringLiteral("text-translation"),
+                                              QStringLiteral("scrolling-screenshot"),
+                                              QStringLiteral("upload-to-cloud"),
+#ifdef Q_OS_MACOS
+                                              QStringLiteral("airdrop"),
+#endif
+                                              QStringLiteral("print"),
+                                              QStringLiteral("quick-save"),
+                                              QStringLiteral("save-as-file"),
+                                              QStringLiteral("image-editing"),
+                                              QStringLiteral("separator"),
+                                              QStringLiteral("cancel"),
+                                              QStringLiteral("copy")}},
     };
     const auto normalizedAllHidden = storage::ConfigurationSchema::normalize(
         QStringLiteral("screenshot_toolbar/action_tools_layout"), allHiddenActionLayout);
@@ -1974,14 +2001,18 @@ void screenshotUiAdaptersRoundTripTypedValues() {
             "typed toolbar layout did not preserve normalized visible and hidden entries");
 
     const storage::ScreenshotToolbarLayout actionLayout{
-        {{QStringLiteral("upload-to-cloud"), QStringLiteral("quick-save"),
-          QStringLiteral("save-as-file"), QStringLiteral("record-screen")},
+        {{QStringLiteral("image-editing"), QStringLiteral("upload-to-cloud"),
+          QStringLiteral("quick-save"), QStringLiteral("save-as-file"),
+          QStringLiteral("record-screen")},
          {QStringLiteral("document-recognition"), QStringLiteral("table-recognition")}},
         {QStringLiteral("barcode-recognition"), QStringLiteral("pin-window-to-screen"),
          QStringLiteral("pin-to-screen"), QStringLiteral("convert-to-markdown"),
          QStringLiteral("convert-to-html"), QStringLiteral("latex-recognition"),
          QStringLiteral("text-recognition"), QStringLiteral("text-translation"),
          QStringLiteral("scrolling-screenshot"), QStringLiteral("print"),
+#ifdef Q_OS_MACOS
+         QStringLiteral("airdrop"),
+#endif
          QStringLiteral("separator"), QStringLiteral("cancel"), QStringLiteral("copy")},
     };
     require(toolbar.setLayout(storage::ScreenshotToolbarLayoutKind::ActionTools, actionLayout) &&
@@ -2006,8 +2037,12 @@ void screenshotUiAdaptersRoundTripTypedValues() {
         {}};
     auto upgradedPinned = pinnedLayout;
     upgradedPinned.positions.append({QStringLiteral("separator")});
-    upgradedPinned.positions.append({QStringLiteral("upload-to-cloud"), QStringLiteral("print"),
-                                     QStringLiteral("quick-save"), QStringLiteral("save-as-file")});
+    upgradedPinned.positions.append(
+        {QStringLiteral("image-editing"), QStringLiteral("upload-to-cloud"),
+#ifdef Q_OS_MACOS
+         QStringLiteral("airdrop"),
+#endif
+         QStringLiteral("print"), QStringLiteral("quick-save"), QStringLiteral("save-as-file")});
     upgradedPinned.positions.append({QStringLiteral("copy")});
     upgradedPinned.positions.append({QStringLiteral("confirm-separator")});
     upgradedPinned.positions.append({QStringLiteral("confirm")});
@@ -2780,8 +2815,19 @@ void recordingPostProcessingPreferencesPersistAndValidate() {
     require(QDir().mkpath(executable), "create post-processing settings executable directory");
     auto& applicationStorage = initialize(executable, temporary.path());
     const storage::RecordingSettings recording;
+    require(
+        recording.lastTrimExportFormat() == QStringLiteral("mp4") &&
+            recording.setOutputFormat(QStringLiteral("choose_at_export")) &&
+            recording.setLastTrimExportFormat(QStringLiteral("m4a")) &&
+            storage::RecordingSettings().outputFormat() == QStringLiteral("choose_at_export") &&
+            !recording.setLastTrimExportFormat(QStringLiteral("choose_at_export")) &&
+            storage::RecordingSettings().lastTrimExportFormat() == QStringLiteral("m4a"),
+        "the export format preference persists independently and accepts only concrete formats");
     require(!recording.postProcessingEnabled() &&
                 recording.postProcessingEffect() == QStringLiteral("progress_bar") &&
+                recording.progressBarSize() == 12 && recording.setProgressBarSize(3) &&
+                recording.progressBarSize() == 3 && recording.setProgressBarSize(32) &&
+                !recording.setProgressBarSize(2) && !recording.setProgressBarSize(33) &&
                 recording.progressBarColor() == QColor(22, 119, 255) &&
                 recording.setPostProcessingEnabled(true) &&
                 recording.setPostProcessingEffect(QStringLiteral("playback_time")) &&
@@ -2802,6 +2848,10 @@ void recordingPostProcessingPreferencesPersistAndValidate() {
                 recording.postProcessingEffect() == QStringLiteral("playback_time") &&
                 recording.progressBarColor() == QColor(12, 34, 56, 78),
             "post-processing preferences survive storage restart");
+    require(recording.outputFormat() == QStringLiteral("choose_at_export") &&
+                recording.lastTrimExportFormat() == QStringLiteral("m4a"),
+            "capture and trim format choices survive a storage restart");
+    require(recording.progressBarSize() == 32, "bar height survives storage restart");
     applicationStorage.shutdown();
 }
 
@@ -2889,6 +2939,12 @@ void configurableMouseBindings() {
                 reopened.mouseAction(Category::Screenshot, leftDouble) == Action::ShotCopy &&
                 !reopened.mouseAction(Category::Pinned, leftDouble),
             "presence of new keys inhibits migration only for that category");
+    require(reopened.applySnapshot({{QStringLiteral("pin_to_screen/middle_mouse_button_action"),
+                                     QStringLiteral("hide_to_top")}},
+                                   9) &&
+                reopened.mouseAction(Category::Pinned, leftDouble) == Action::Thumbnail &&
+                reopened.mouseAction(Category::Pinned, middle) == Action::HideAtTop,
+            "legacy settings with only a middle-click action retain the old double-click default");
 }
 
 void screenshotMouseActionSettingsRoundTrip() {
@@ -2949,9 +3005,24 @@ void pinnedMouseActionSettingsRoundTrip() {
             "failed to create pinned mouse settings executable directory");
     auto& applicationStorage = initialize(executable, temporary.path());
     const storage::PinToScreenSettings pin;
-    require(pin.doubleClickAction() == QStringLiteral("thumbnail_mode") &&
+    require(pin.doubleClickAction() == QStringLiteral("close") &&
                 pin.middleMouseButtonAction() == QStringLiteral("reset_zoom"),
-            "pinned mouse actions must retain their defaults");
+            "pinned mouse settings default to Close and Reset zoom");
+    using namespace snow_shot::mouse;
+    const Binding leftDouble{Kind::DoubleClick, Qt::LeftButton};
+    require(applicationStorage.configuration().mouseAction(Category::Pinned, leftDouble) ==
+                    Action::Close &&
+                applicationStorage.configuration().mouseBindings().get(Action::Thumbnail) ==
+                    Binding{},
+            "left double-click defaults to Close and Thumbnail mode starts unbound");
+    require(pin.setDoubleClickAction(QStringLiteral("thumbnail_mode")) &&
+                applicationStorage.flushNow().success,
+            "save the previous pinned double-click binding");
+    applicationStorage.shutdown();
+    static_cast<void>(initialize(executable, temporary.path()));
+    require(applicationStorage.configuration().mouseAction(Category::Pinned, leftDouble) ==
+                Action::Thumbnail,
+            "a saved Thumbnail mode binding survives a storage restart");
     for (const QString& action :
          {QStringLiteral("none"), QStringLiteral("reset_zoom"), QStringLiteral("thumbnail_mode"),
           QStringLiteral("hide_to_top"), QStringLiteral("show_text_recognition_results"),
@@ -3150,7 +3221,7 @@ void settingsAdaptersRoundTripAndRejectInvalidValues() {
     const storage::RecordingSettings recording;
 
     require(recording.screenRecordingClarity() == QStringLiteral("1080p") &&
-                recording.frameRate() == 30 &&
+                recording.frameRate() == 24 &&
                 recording.animatedImageClarity() == QStringLiteral("720p") &&
                 recording.animatedImageFrameRate() == 10 && recording.loopAnimatedImages() &&
                 recording.outputFormat() == QStringLiteral("mp4") &&
@@ -3272,7 +3343,9 @@ void settingsAdaptersRoundTripAndRejectInvalidValues() {
     const storage::ScreenshotShortcutSettings screenshotShortcuts;
     const shortcuts::ShortcutBindingMap screenshotDefaults = screenshotShortcuts.allShortcuts();
     require(
-        screenshotDefaults.size() == 38 &&
+        screenshotDefaults.size() == 41 &&
+            screenshotDefaults.contains(QStringLiteral("image_editing")) &&
+            screenshotDefaults.value(QStringLiteral("image_editing")).isEmpty() &&
             portable(screenshotDefaults.value(QStringLiteral("duplicate_latest_region"))) ==
                 QStringList{QStringLiteral("R")} &&
             portable(screenshotShortcuts.moveTool()) ==
@@ -3610,12 +3683,15 @@ void legacyShutterSoundSettingsMigrate() {
                                              {QStringLiteral("screenshot"), group}})
                        .toJson());
         storage::ConfigurationStore store(path, true, true, 60000);
-        require(store.value(key) == expected && store.flushNow().success,
-                "migrated shutter sound must preserve the two effective preferences");
+        require(store.value(key) == expected &&
+                    store.value(QStringLiteral("screenshot/play_shutter_sound_on_export")) ==
+                        false &&
+                    store.flushNow().success,
+                "migrated shutter sound keeps its scenarios and defaults to capture timing");
         const auto saved = readObject(path).value(QStringLiteral("screenshot")).toObject();
         require(saved.value(QStringLiteral("shutter_sound_notification")) == expected &&
                     !saved.contains(obsolete),
-                "only the combined sound preference must remain on disk");
+                "the combined scenario selection must replace the obsolete setting on disk");
     };
     const auto missing = QJsonValue(QJsonValue::Undefined);
     verify(true, false, {direct});

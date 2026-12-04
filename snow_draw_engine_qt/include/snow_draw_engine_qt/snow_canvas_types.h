@@ -243,8 +243,9 @@ enum SnowCanvasMagnifierStyleProperty : quint32 {
     SnowCanvasMagnifierStylePropertyCornerRadius = 1u << 6,
     SnowCanvasMagnifierStylePropertyArrowRatio = 1u << 7,
     SnowCanvasMagnifierStylePropertySourceOutline = 1u << 8,
+    SnowCanvasMagnifierStylePropertySharpMagnification = 1u << 9,
 };
-inline constexpr quint32 SnowCanvasMagnifierStyleAllProperties = (1u << 9) - 1u;
+inline constexpr quint32 SnowCanvasMagnifierStyleAllProperties = (1u << 10) - 1u;
 
 enum class SnowCanvasFilterType {
     Mosaic,
@@ -377,13 +378,24 @@ inline bool operator!=(const SnowCanvasCornerRadii& lhs, const SnowCanvasCornerR
     return !(lhs == rhs);
 }
 
-enum class SnowCanvasBracketStyleProperty : quint32 { Stroke = 1, StrokeWidth = 2, All = 3 };
+enum class SnowCanvasSymbolType { Bracket, CheckMark, Cross };
+enum class SnowCanvasBracketStyleProperty : quint32 {
+    Stroke = 1,
+    StrokeWidth = 2,
+    Type = 4,
+    Width = 8,
+    All = 15
+};
 struct SnowCanvasBracketStyle {
     QColor stroke = QColor(0xf5, 0x22, 0x2d);
     double strokeWidth = 2.0;
+    SnowCanvasSymbolType symbolType = SnowCanvasSymbolType::Bracket;
+    double symbolWidth = 24.0;
 };
 inline bool operator==(const SnowCanvasBracketStyle& lhs, const SnowCanvasBracketStyle& rhs) {
-    return lhs.stroke == rhs.stroke && snowCanvasExactDoubleEqual(lhs.strokeWidth, rhs.strokeWidth);
+    return lhs.symbolType == rhs.symbolType && lhs.stroke == rhs.stroke &&
+           snowCanvasExactDoubleEqual(lhs.symbolWidth, rhs.symbolWidth) &&
+           snowCanvasExactDoubleEqual(lhs.strokeWidth, rhs.strokeWidth);
 }
 inline bool operator!=(const SnowCanvasBracketStyle& lhs, const SnowCanvasBracketStyle& rhs) {
     return !(lhs == rhs);
@@ -492,6 +504,7 @@ struct SnowCanvasMagnifierStyle {
     SnowCanvasArrowhead leaderArrowhead = SnowCanvasArrowhead::None;
     SnowCanvasCornerRadii cornerRadii{6.0, 6.0, 6.0, 6.0};
     double arrowRatio = 1.0;
+    bool sharpMagnification = false;
 };
 
 inline bool operator==(const SnowCanvasMagnifierStyle& lhs, const SnowCanvasMagnifierStyle& rhs) {
@@ -499,6 +512,7 @@ inline bool operator==(const SnowCanvasMagnifierStyle& lhs, const SnowCanvasMagn
            snowCanvasExactDoubleEqual(lhs.strokeWidth, rhs.strokeWidth) &&
            snowCanvasExactDoubleEqual(lhs.factor, rhs.factor) &&
            lhs.connectionType == rhs.connectionType && lhs.sourceOutline == rhs.sourceOutline &&
+           lhs.sharpMagnification == rhs.sharpMagnification &&
            lhs.leaderArrowhead == rhs.leaderArrowhead && lhs.cornerRadii == rhs.cornerRadii &&
            snowCanvasExactDoubleEqual(lhs.arrowRatio, rhs.arrowRatio);
 }
@@ -556,7 +570,26 @@ struct SnowCanvasWatermarkConfig {
     double angle = 30.0;
     double gap = 56.0;
     double opacity = 0.16;
+    bool bold = false;
+    bool italic = false;
+    SnowCanvasTextHorizontalAlign horizontalAlign = SnowCanvasTextHorizontalAlign::Center;
+    bool mirrored = false;
+    quint8 canvasQuarterTurns = 0;
+    bool canvasMirrored = false;
 };
+
+inline QString snowCanvasNormalizeWatermarkLineBreaks(QString text) {
+    text.replace(QStringLiteral("\r\n"), QStringLiteral("\n"));
+    text.replace(u'\r', u'\n');
+    text.replace(QChar::LineSeparator, u'\n');
+    text.replace(QChar::ParagraphSeparator, u'\n');
+    return text;
+}
+
+inline QString snowCanvasNormalizeWatermarkText(const QString& text) {
+    QString normalized = snowCanvasNormalizeWatermarkLineBreaks(text);
+    return normalized.contains(u'\n') ? normalized : normalized.trimmed();
+}
 
 struct SnowCanvasSpotlightConfig {
     QColor color = QColor(0, 0, 0, 255);
@@ -578,7 +611,10 @@ inline bool operator==(const SnowCanvasWatermarkConfig& lhs, const SnowCanvasWat
            snowCanvasExactDoubleEqual(lhs.fontSize, rhs.fontSize) &&
            lhs.fontFamily == rhs.fontFamily && snowCanvasExactDoubleEqual(lhs.angle, rhs.angle) &&
            snowCanvasExactDoubleEqual(lhs.gap, rhs.gap) &&
-           snowCanvasExactDoubleEqual(lhs.opacity, rhs.opacity);
+           snowCanvasExactDoubleEqual(lhs.opacity, rhs.opacity) && lhs.bold == rhs.bold &&
+           lhs.italic == rhs.italic && lhs.horizontalAlign == rhs.horizontalAlign &&
+           lhs.mirrored == rhs.mirrored && lhs.canvasQuarterTurns == rhs.canvasQuarterTurns &&
+           lhs.canvasMirrored == rhs.canvasMirrored;
 }
 
 inline bool operator!=(const SnowCanvasWatermarkConfig& lhs, const SnowCanvasWatermarkConfig& rhs) {

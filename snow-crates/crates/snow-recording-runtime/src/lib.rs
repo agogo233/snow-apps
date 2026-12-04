@@ -11,7 +11,7 @@ mod capture_failure;
 mod capture_policy;
 mod capture_queue;
 mod capture_viewport;
-pub use capture_viewport::CaptureViewport;
+pub use capture_viewport::{CaptureViewport, FollowSnapshot};
 #[cfg(any(windows, test))]
 mod gpu_startup;
 pub(crate) mod keyboard_hook;
@@ -43,7 +43,7 @@ pub use deferred::{
 pub use direct::{
     DirectRecordingConfig, DirectRecordingReport, DirectRecordingSession, RecordingAudioMode,
 };
-pub use error::{MediaPermission, ScreenRecorderError};
+pub use error::{AudioInputFailure, AudioInputIssue, MediaPermission, ScreenRecorderError};
 #[cfg(feature = "legacy-capture")]
 pub use recording::RecordingSession;
 mod state;

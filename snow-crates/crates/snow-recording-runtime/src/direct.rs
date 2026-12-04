@@ -1,3 +1,4 @@
+use snow_core::cancellation::CancellationToken;
 use snow_memory::RasterBuffer;
 use std::collections::{BTreeMap, VecDeque};
 use std::ops::Range;
@@ -71,6 +72,9 @@ pub(crate) mod capture;
 #[path = "direct_gpu.rs"]
 pub(crate) mod gpu;
 use capture::{DirectCapture, DirectCaptureEvent, DirectFrame};
+
+#[path = "direct_audio_only.rs"]
+pub(crate) mod audio_only;
 
 const AUDIO_SAMPLE_RATE: u32 = 48_000;
 const AUDIO_CHANNELS: u16 = 2;
@@ -161,6 +165,7 @@ pub struct DirectRecordingConfig {
     pub enable_microphone: bool,
     pub enable_system_audio: bool,
     pub audio_mode: RecordingAudioMode,
+    pub audio_bitrate_kbps: u16,
     pub system_audio_gain_db: i32,
     pub microphone_gain_db: i32,
     pub show_cursor: bool,
@@ -179,6 +184,46 @@ pub struct DirectRecordingConfig {
 }
 
 impl DirectRecordingConfig {
+    pub fn audio_only(output_path: PathBuf) -> Self {
+        Self {
+            follow_mouse: false,
+            follow_mouse_options: Default::default(),
+            keyboard_filter: Default::default(),
+            webcam: None,
+            audio_mode: Default::default(),
+            audio_bitrate_kbps: 160,
+            system_audio_gain_db: 0,
+            microphone_gain_db: 0,
+            excluded_windows: Default::default(),
+            excluded_processes: Default::default(),
+            loop_animated_images: false,
+            region: RecordingRegion::new(0, 0, 0, 0),
+            capture_backend: CaptureBackendKind::Auto,
+            output_path,
+            format: ExportFormat::M4a,
+            capture_fps: 0,
+            output_fps: 0,
+            maximum_width: None,
+            maximum_height: None,
+            codec: VideoCodec::H264,
+            preset: VideoEncodingSpeed::VeryFast,
+            quality: 80,
+            prefer_hardware_encoder: false,
+            enable_microphone: false,
+            enable_system_audio: false,
+            show_cursor: false,
+            keyboard: None,
+            mouse_trail_rgba: [0, 0, 0, 0],
+            mouse_trail_duration_ms: 500,
+            mouse_click_rgba: [0, 0, 0, 0],
+            mouse_highlight_radius: snow_recording_model::render::DEFAULT_MOUSE_HIGHLIGHT_RADIUS,
+            mouse_highlight_rgba: [0; 4],
+            record_mouse_clicks: false,
+            record_mouse_scrolling: false,
+            show_keyboard: false,
+        }
+    }
+
     pub(crate) fn render_config(
         &self,
         size: (u32, u32),
@@ -208,6 +253,35 @@ impl DirectRecordingConfig {
     }
 
     pub fn validate(&self) -> std::result::Result<(), String> {
+        if !(-24..=24).contains(&self.system_audio_gain_db)
+            || !(-24..=24).contains(&self.microphone_gain_db)
+        {
+            return Err("audio gain must be between -24 and 24 dB".into());
+        }
+        if !matches!(self.audio_bitrate_kbps, 128 | 160 | 192) {
+            return Err("unsupported recording audio bitrate".into());
+        }
+        if self.format == ExportFormat::M4a && !self.enable_system_audio && !self.enable_microphone
+        {
+            return Err("M4A requires an enabled audio source".into());
+        }
+        if self.output_path.as_os_str().is_empty() {
+            return Err("direct recording output path must not be empty".to_string());
+        }
+        let extension = self
+            .output_path
+            .extension()
+            .and_then(|value| value.to_str())
+            .unwrap_or_default();
+        if !extension.eq_ignore_ascii_case(self.format.file_extension()) {
+            return Err(format!(
+                "direct recording output extension must be .{}",
+                self.format.file_extension()
+            ));
+        }
+        if self.format == ExportFormat::M4a {
+            return Ok(());
+        }
         if let Some(webcam) = &self.webcam {
             webcam.style.validate()?;
         }
@@ -215,11 +289,6 @@ impl DirectRecordingConfig {
             .contains(&self.mouse_highlight_radius)
         {
             return Err("mouse highlight radius must be between 8 and 128 pixels".into());
-        }
-        if !(-24..=24).contains(&self.system_audio_gain_db)
-            || !(-24..=24).contains(&self.microphone_gain_db)
-        {
-            return Err("audio gain must be between -24 and 24 dB".into());
         }
         if self.quality > 100 {
             return Err("direct recording quality must be in 0..=100".into());
@@ -238,9 +307,6 @@ impl DirectRecordingConfig {
         if self.capture_fps == 0 || self.output_fps == 0 {
             return Err("direct recording frame rates must be greater than zero".to_string());
         }
-        if self.output_path.as_os_str().is_empty() {
-            return Err("direct recording output path must not be empty".to_string());
-        }
         if self.maximum_width.is_some() != self.maximum_height.is_some() {
             return Err(
                 "direct recording maximum dimensions must both be set or both be unset".to_string(),
@@ -248,17 +314,6 @@ impl DirectRecordingConfig {
         }
         if self.maximum_width == Some(0) || self.maximum_height == Some(0) {
             return Err("direct recording maximum dimensions must be non-zero".to_string());
-        }
-        let extension = self
-            .output_path
-            .extension()
-            .and_then(|value| value.to_str())
-            .unwrap_or_default();
-        if !extension.eq_ignore_ascii_case(self.format.file_extension()) {
-            return Err(format!(
-                "direct recording output extension must be .{}",
-                self.format.file_extension()
-            ));
         }
         Ok(())
     }
@@ -274,7 +329,18 @@ impl DirectRecordingConfig {
     }
 
     pub(crate) fn streaming_config(&self) -> StreamingEncoderConfig {
+        if self.format == ExportFormat::M4a {
+            return StreamingEncoderConfig::audio_only(
+                self.output_path.clone(),
+                self.audio_mode.tracks(
+                    self.enable_system_audio,
+                    self.enable_microphone,
+                    self.audio_bitrate_kbps,
+                ),
+            );
+        }
         let (width, height) = self.output_dimensions();
+        let supports_audio = self.format == ExportFormat::Mp4;
         StreamingEncoderConfig {
             loop_animated_images: self.loop_animated_images,
             output_path: self.output_path.clone(),
@@ -296,9 +362,9 @@ impl DirectRecordingConfig {
             },
             encode_threads: self.automatic_encode_threads(),
             audio: self.audio_mode.tracks(
-                self.format == ExportFormat::Mp4 && self.enable_system_audio,
-                self.format == ExportFormat::Mp4 && self.enable_microphone,
-                160,
+                supports_audio && self.enable_system_audio,
+                supports_audio && self.enable_microphone,
+                self.audio_bitrate_kbps,
             ),
         }
     }
@@ -389,7 +455,11 @@ impl DirectRecordingConfig {
             && self.output_dimensions() == (1920, 1080)
             && supported_encoder
         {
-            4
+            if opened_encoder == ("libx264", false) && self.wgc_software_60fps_downscale_domain() {
+                2
+            } else {
+                4
+            }
         } else {
             current
         }
@@ -415,6 +485,24 @@ impl DirectRecordingConfig {
                 self.capture_backend,
                 CaptureBackendKind::Auto | CaptureBackendKind::DxgiDuplication
             )
+    }
+
+    fn wgc_software_60fps_downscale_domain(&self) -> bool {
+        cfg!(windows)
+            && self.capture_backend == CaptureBackendKind::WindowsGraphicsCapture
+            && !self.prefer_hardware_encoder
+            && self.fixed_60fps_downscale_domain()
+    }
+
+    fn fixed_60fps_downscale_domain(&self) -> bool {
+        !self.follow_mouse
+            && self.format == ExportFormat::Mp4
+            && self.codec == VideoCodec::H264
+            && self.preset == VideoEncodingSpeed::VeryFast
+            && self.capture_fps == 60
+            && self.output_fps == 60
+            && (self.region.width, self.region.height) == (3840, 2160)
+            && self.output_dimensions() == (1920, 1080)
     }
 }
 
@@ -480,7 +568,7 @@ pub struct DirectRecordingReport {
 }
 
 #[derive(Clone, Copy, Debug)]
-enum ControlCommand {
+pub(crate) enum ControlCommand {
     DiagnosticDisconnectGpuCapture,
     #[cfg(all(windows, any(test, feature = "bench-synthetic-input")))]
     InjectGpuFailure(snow_recording_export::streaming::GpuFailureStage),
@@ -506,7 +594,7 @@ pub struct DirectRecordingSession {
     resize_threads_explicit: bool,
     align_capture: bool,
     stop_requested: AtomicBool,
-    cancel_requested: Arc<AtomicBool>,
+    cancellation: CancellationToken,
     stop_boundary: Arc<Mutex<Option<Instant>>>,
     control_clock: Arc<Mutex<Option<RecordingClock>>>,
     #[cfg(feature = "bench-synthetic-input")]
@@ -586,7 +674,7 @@ impl DirectRecordingSession {
             resize_threads_explicit: false,
             align_capture,
             stop_requested: AtomicBool::new(false),
-            cancel_requested: Arc::new(AtomicBool::new(false)),
+            cancellation: CancellationToken::default(),
             stop_boundary: Arc::new(Mutex::new(None)),
             control_clock: Arc::new(Mutex::new(None)),
             #[cfg(feature = "bench-synthetic-input")]
@@ -615,6 +703,10 @@ impl DirectRecordingSession {
 
     pub fn capture_viewport(&self) -> Option<crate::CaptureViewport> {
         self.capture_viewport.snapshot()
+    }
+
+    pub fn follow_snapshot(&self) -> Option<crate::FollowSnapshot> {
+        self.capture_viewport.follow_snapshot()
     }
 
     pub fn audio_control(&self) -> AudioControlHandle {
@@ -664,6 +756,10 @@ impl DirectRecordingSession {
         let mut config = self.config.streaming_config();
         if self.encode_threads_explicit {
             config.encode_threads = self.encode_threads;
+        } else if self.config.wgc_software_60fps_downscale_domain()
+            && DirectRecordingConfig::available_physical_workers() >= 12
+        {
+            config.encode_threads = 8;
         }
         config
     }
@@ -867,16 +963,31 @@ impl DirectRecordingSession {
             ));
         }
 
+        if self.config.format == ExportFormat::M4a {
+            let (control_tx, worker) = audio_only::AudioWorker {
+                controls: self.audio_control.clone(),
+                state: self.state.clone(),
+                control_clock: self.control_clock.clone(),
+                stop_boundary: self.stop_boundary.clone(),
+                cancellation: self.cancellation.clone(),
+            }
+            .start(self.config.clone(), |report| DirectRecordingReport {
+                selected_pipeline: "audio-only".into(),
+                encoded_audio_frames: report.encoded_audio_frames,
+                inserted_silence_frames: report.inserted_silence_frames,
+                dropped_audio_frames: report.dropped_audio_frames,
+                ..Default::default()
+            })?;
+            *self.runtime.lock().unwrap_or_else(|e| e.into_inner()) = Some(RuntimeHandles {
+                control_tx,
+                worker,
+                #[cfg(feature = "bench-synthetic-input")]
+                synthetic: None,
+            });
+            return Ok(());
+        }
         let resize_pool = if self.resize_threads > 1 {
-            Some(
-                rayon::ThreadPoolBuilder::new()
-                    .start_handler(|_| snow_core::qos::apply_current_thread())
-                    .num_threads(usize::from(self.resize_threads))
-                    .build()
-                    .map_err(|error| {
-                        ScreenRecorderError::Encode(format!("resize pool: {error}"))
-                    })?,
-            )
+            Some(open_resize_pool(usize::from(self.resize_threads))?)
         } else {
             None
         };
@@ -971,7 +1082,7 @@ impl DirectRecordingSession {
         let worker_state = Arc::clone(&self.state);
         let audio_control = self.audio_control.clone();
         let stop_boundary = Arc::clone(&self.stop_boundary);
-        let cancel_requested = Arc::clone(&self.cancel_requested);
+        let cancellation = self.cancellation.clone();
         let control_clock = Arc::clone(&self.control_clock);
         let capture_viewport = self.capture_viewport.clone();
         #[cfg(feature = "bench-synthetic-input")]
@@ -1067,7 +1178,11 @@ impl DirectRecordingSession {
                                 streaming_config = streaming_config.software_only();
                             }
                             (
-                                DirectCapture::cpu(&config, include_cursor)?,
+                                DirectCapture::cpu_with_deadline(
+                                    &config,
+                                    include_cursor,
+                                    negotiation.take_capture_deadline(),
+                                )?,
                                 None,
                                 streaming_config,
                                 reason,
@@ -1136,33 +1251,24 @@ impl DirectRecordingSession {
                             DirectRecordingConfig::available_physical_workers(),
                         );
                         if selected != initial_resize_threads {
-                            // Resolve and allocate the pool before acknowledging
-                            // startup. Auto capture may not have produced a frame
-                            // yet. An immutable eligibility rule restricts pool
-                            // use to actual DXGI frames at the measured geometry;
-                            // fallback and later geometry changes use the original
-                            // serial path without retuning or replacing the pool.
+                            // Allocate the pool before acknowledging startup and
+                            // check actual backend and geometry at composition.
                             compositor.resize_domain = Some(ResizeFrameDomain {
                                 source: (config.region.width, config.region.height),
                                 output: config.output_dimensions(),
                             });
-                            compositor.resize_pool = Some(
-                                rayon::ThreadPoolBuilder::new()
-                                    .start_handler(|_| snow_core::qos::apply_current_thread())
-                                    .num_threads(usize::from(selected))
-                                    .build()
-                                    .map_err(|error| {
-                                        let message = format!("resize pool: {error}");
-                                        ScreenRecorderError::Encode(message)
-                                    })?,
-                            );
+                            if selected == 2 && config.wgc_software_60fps_downscale_domain() {
+                                compositor.resize_backend =
+                                    Some(CaptureBackendKind::WindowsGraphicsCapture);
+                            }
+                            compositor.resize_pool = Some(open_resize_pool(usize::from(selected))?);
                         }
                     }
                     let _ = ready_tx.send(());
                     run_direct_worker(DirectWorkerInputs {
                         capture_viewport,
                         stop_boundary,
-                        cancel_requested,
+                        cancellation,
                         include_cursor,
                         config,
                         encoder,
@@ -1337,13 +1443,14 @@ impl DirectRecordingSession {
         runtime.control_tx.try_send(command).map_err(|_| {
             ScreenRecorderError::Encode("direct recording worker stopped".to_string())
         })?;
-        if let Some(webcam) = &self.config.webcam {
+        if self.config.format != ExportFormat::M4a
+            && let Some(webcam) = &self.config.webcam
+        {
             webcam
                 .source
                 .set_recording_active(next == RecordingState::Running);
         }
-        self.state.store(state_to_u8(next), Ordering::Release);
-        Ok(())
+        commit_transition(&self.state, state_to_u8(expected), state_to_u8(next))
     }
 }
 
@@ -1354,7 +1461,7 @@ impl Drop for DirectRecordingSession {
             Err(poisoned) => poisoned.into_inner().take(),
         };
         if let Some(runtime) = runtime {
-            self.cancel_requested.store(true, Ordering::Release);
+            self.cancellation.cancel();
             let _ = runtime.control_tx.try_send(ControlCommand::Cancel);
             let _ = runtime.worker.join();
         }
@@ -1461,6 +1568,14 @@ fn synthetic_arrow_cursor_shape() -> CursorShape {
     CursorShape::from_rgba(0, 0, SIZE, SIZE, CursorCompositionMode::AlphaBlend, rgba)
 }
 
+/// A worker can finish after checking a control command but before acknowledging it.
+pub(crate) fn commit_transition(state: &AtomicU8, from: u8, to: u8) -> Result<()> {
+    state
+        .compare_exchange(from, to, Ordering::AcqRel, Ordering::Acquire)
+        .map(|_| ())
+        .map_err(|_| ScreenRecorderError::InvalidConfig("recording has stopped".into()))
+}
+
 fn state_to_u8(state: RecordingState) -> u8 {
     match state {
         RecordingState::Created => 0,
@@ -1480,10 +1595,10 @@ fn state_from_u8(value: u8) -> RecordingState {
 }
 
 fn direct_termination(
-    cancel: &AtomicBool,
+    cancel: &CancellationToken,
     stop: &Mutex<Option<Instant>>,
 ) -> Option<(Instant, bool)> {
-    if cancel.load(Ordering::Acquire) {
+    if cancel.is_canceled() {
         return Some((Instant::now(), true));
     }
     stop.lock()
@@ -1494,7 +1609,7 @@ fn direct_termination(
 struct DirectWorkerInputs {
     capture_viewport: crate::capture_viewport::CaptureViewportState,
     stop_boundary: Arc<Mutex<Option<Instant>>>,
-    cancel_requested: Arc<AtomicBool>,
+    cancellation: CancellationToken,
     include_cursor: bool,
     align_capture: bool,
     config: DirectRecordingConfig,
@@ -1523,7 +1638,7 @@ fn run_direct_worker(inputs: DirectWorkerInputs) -> Result<DirectRecordingReport
     let DirectWorkerInputs {
         capture_viewport,
         stop_boundary,
-        cancel_requested,
+        cancellation,
         include_cursor,
         align_capture,
         config,
@@ -1595,7 +1710,7 @@ fn run_direct_worker(inputs: DirectWorkerInputs) -> Result<DirectRecordingReport
     pipeline_timings.begin();
 
     while !stopping && !canceled {
-        if let Some((at, cancel)) = direct_termination(&cancel_requested, &stop_boundary) {
+        if let Some((at, cancel)) = direct_termination(&cancellation, &stop_boundary) {
             input_end = Some(at);
             canceled = cancel;
             break;
@@ -1877,7 +1992,7 @@ fn run_direct_worker(inputs: DirectWorkerInputs) -> Result<DirectRecordingReport
             fresh_since = Instant::now();
             continue;
         }
-        if let Some((at, cancel)) = direct_termination(&cancel_requested, &stop_boundary) {
+        if let Some((at, cancel)) = direct_termination(&cancellation, &stop_boundary) {
             input_end = Some(at);
             canceled = cancel;
             break;
@@ -2034,7 +2149,10 @@ fn run_direct_worker(inputs: DirectWorkerInputs) -> Result<DirectRecordingReport
                     pipeline_timings.synthetic_overlay_frames += 1;
                 }
             }
-            capture_viewport.publish(frame.metadata().capture_transform());
+            capture_viewport.publish(
+                frame.metadata().capture_transform(),
+                frame.metadata().follow_sample(),
+            );
             overlay_was_active = active;
         }
     }
@@ -2080,7 +2198,7 @@ fn run_direct_worker(inputs: DirectWorkerInputs) -> Result<DirectRecordingReport
         .div_ceil(1_000_000)
         .max(1)
         .min(u128::from(u64::MAX)) as u64;
-    let report = encoder.finish_at_duration_ms(endpoint, duration_ms)?;
+    let report = encoder.finish_at_duration_ms(endpoint, duration_ms, cancellation)?;
     #[cfg(windows)]
     let report = {
         let mut report = report;
@@ -2728,6 +2846,37 @@ fn drain_click_observations(
     }
 }
 
+fn open_resize_pool(threads: usize) -> Result<rayon::ThreadPool> {
+    rayon::ThreadPoolBuilder::new()
+        .start_handler(|_| snow_core::qos::apply_current_thread())
+        .num_threads(threads)
+        .build()
+        .map_err(|error| ScreenRecorderError::Encode(format!("resize pool: {error}")))
+}
+
+fn update_wgc_resize_pool(
+    last_backend: &mut CaptureBackendKind,
+    backend: CaptureBackendKind,
+    pool: &mut rayon::ThreadPool,
+    open: impl FnOnce(usize) -> Result<rayon::ThreadPool>,
+) {
+    if *last_backend == backend {
+        return;
+    }
+    let workers = match backend {
+        CaptureBackendKind::WindowsGraphicsCapture => 2,
+        CaptureBackendKind::DxgiDuplication => 4,
+        _ => return,
+    };
+    // Try once per backend change. The current pool can resize either source.
+    *last_backend = backend;
+    if pool.current_num_threads() != workers
+        && let Ok(replacement) = open(workers)
+    {
+        *pool = replacement;
+    }
+}
+
 #[derive(Clone, Copy)]
 struct ResizeFrameDomain {
     source: (u32, u32),
@@ -2735,7 +2884,7 @@ struct ResizeFrameDomain {
 }
 
 impl ResizeFrameDomain {
-    fn permits_restoration(
+    fn permits_windows_backend(
         self,
         backend: CaptureBackendKind,
         source: (u32, u32),
@@ -2764,6 +2913,7 @@ struct VisualCompositor {
     resize_plan: Option<RecordingResizePlan>,
     resize_pool: Option<rayon::ThreadPool>,
     resize_domain: Option<ResizeFrameDomain>,
+    resize_backend: Option<CaptureBackendKind>,
     effective_resize_threads: usize,
     background_sequence: Option<u64>,
     #[cfg(any(test, feature = "bench-synthetic-input"))]
@@ -2798,6 +2948,7 @@ impl VisualCompositor {
             resize_plan: None,
             resize_pool: None,
             resize_domain: None,
+            resize_backend: None,
             effective_resize_threads: 1,
             background_sequence: None,
             #[cfg(any(test, feature = "bench-synthetic-input"))]
@@ -2931,15 +3082,21 @@ impl VisualCompositor {
             .trail
             .set_lifetime_ms(effects.mouse_trail_duration_ms);
         let source_size = frame.dimensions();
-        let resize_pool = self.resize_pool.as_ref().filter(|_| {
-            self.resize_domain.is_none_or(|domain| {
-                domain.permits(
-                    frame.metadata().backend_kind(),
-                    source_size,
-                    self.output_size,
-                )
-            })
+        let backend = frame.metadata().backend_kind();
+        let use_resize_pool = self.resize_domain.is_none_or(|domain| {
+            if self.resize_backend.is_some() {
+                domain.permits_windows_backend(backend, source_size, self.output_size)
+            } else {
+                domain.permits(backend, source_size, self.output_size)
+            }
         });
+        if use_resize_pool
+            && let (Some(last_backend), Some(pool)) =
+                (&mut self.resize_backend, &mut self.resize_pool)
+        {
+            update_wgc_resize_pool(last_backend, backend, pool, open_resize_pool);
+        }
+        let resize_pool = self.resize_pool.as_ref().filter(|_| use_resize_pool);
         self.effective_resize_threads = self
             .effective_resize_threads
             .max(resize_pool.map_or(1, rayon::ThreadPool::current_num_threads));
@@ -3050,7 +3207,7 @@ impl VisualCompositor {
         let partial_overlays = self.restoration_only
             && !background_changed
             && self.restoration_domain.is_none_or(|domain| {
-                domain.permits_restoration(
+                domain.permits_windows_backend(
                     frame.metadata().backend_kind(),
                     source_size,
                     self.output_size,
@@ -3465,6 +3622,16 @@ mod tests {
     use snow_cursor::CursorShapeId;
 
     #[test]
+    fn m4a_pending_pause_cannot_overwrite_terminal_worker_state() {
+        let running = state_to_u8(RecordingState::Running);
+        let paused = state_to_u8(RecordingState::Paused);
+        let stopped = state_to_u8(RecordingState::Stopped);
+        let state = AtomicU8::new(stopped);
+        assert!(commit_transition(&state, running, paused).is_err());
+        assert_eq!(state.load(Ordering::Acquire), stopped);
+    }
+
+    #[test]
     fn custom_crosshair_keeps_opaque_colors_when_scaled_clipped_cached_and_hidden() {
         use snow_recording_effects::{
             EffectsConfig, PlaybackOverlay, RecordedEffects, RenderConfig, RenderFrame,
@@ -3735,40 +3902,14 @@ mod tests {
 
     fn config() -> DirectRecordingConfig {
         DirectRecordingConfig {
-            follow_mouse: false,
-            follow_mouse_options: Default::default(),
-            keyboard_filter: Default::default(),
-            webcam: None,
-            audio_mode: Default::default(),
-            system_audio_gain_db: 0,
-            microphone_gain_db: 0,
-            excluded_windows: Default::default(),
-            excluded_processes: Default::default(),
-            loop_animated_images: true,
-            region: RecordingRegion::new(0, 0, 4, 4),
-            capture_backend: CaptureBackendKind::Auto,
-            output_path: PathBuf::from("recording.mp4"),
             format: ExportFormat::Mp4,
+            region: RecordingRegion::new(0, 0, 4, 4),
             capture_fps: 30,
             output_fps: 30,
-            maximum_width: None,
-            maximum_height: None,
-            codec: VideoCodec::H264,
-            preset: VideoEncodingSpeed::VeryFast,
-            quality: 80,
-            prefer_hardware_encoder: false,
-            enable_microphone: false,
-            enable_system_audio: false,
+            loop_animated_images: true,
             show_cursor: true,
-            keyboard: None,
-            mouse_trail_rgba: [0, 0, 0, 0],
-            mouse_trail_duration_ms: 500,
-            mouse_click_rgba: [0, 0, 0, 0],
-            mouse_highlight_radius: snow_recording_model::render::DEFAULT_MOUSE_HIGHLIGHT_RADIUS,
-            mouse_highlight_rgba: [0; 4],
-            record_mouse_clicks: false,
-            record_mouse_scrolling: false,
             show_keyboard: true,
+            ..DirectRecordingConfig::audio_only(PathBuf::from("recording.mp4"))
         }
     }
 
@@ -3799,7 +3940,7 @@ mod tests {
         });
         let transform = snow_media::geometry::DesktopTransform::new(
             snow_media::geometry::DesktopRect {
-                space: snow_media::geometry::DesktopSpace::PhysicalPixels,
+                space: state.pointer_viewport.unwrap().0.space,
                 x: -150.0,
                 y: 30.0,
                 width: 50.0,
@@ -3884,7 +4025,7 @@ mod tests {
         session.request_stop().unwrap();
         let stop = session.stop_boundary.lock().unwrap().unwrap();
         assert_eq!(
-            direct_termination(&session.cancel_requested, &session.stop_boundary),
+            direct_termination(&session.cancellation, &session.stop_boundary),
             Some((stop, false))
         );
         assert_eq!(receiver.len(), CONTROL_QUEUE_DEPTH);
@@ -3900,7 +4041,7 @@ mod tests {
                 .try_send(ControlCommand::Pause(Instant::now()))
                 .unwrap();
         }
-        let cancel = Arc::clone(&session.cancel_requested);
+        let cancel = session.cancellation.clone();
         let observed = Arc::new(AtomicBool::new(false));
         let worker_observed = Arc::clone(&observed);
         *session.runtime.lock().unwrap() = Some(RuntimeHandles {
@@ -3908,7 +4049,7 @@ mod tests {
             worker: std::thread::spawn(move || {
                 // A paused/stalled source does not drain the command queue.
                 // Its independent terminal admission must still release Drop.
-                while !cancel.load(Ordering::Acquire) {
+                while !cancel.is_canceled() {
                     std::thread::yield_now();
                 }
                 worker_observed.store(true, Ordering::Release);
@@ -4428,11 +4569,11 @@ mod tests {
             CaptureBackendKind::DxgiDuplication,
             CaptureBackendKind::WindowsGraphicsCapture,
         ] {
-            assert!(domain.permits_restoration(backend, domain.source, domain.output));
-            assert!(!domain.permits_restoration(backend, (2160, 3840), domain.output));
-            assert!(!domain.permits_restoration(backend, domain.source, (1280, 720)));
+            assert!(domain.permits_windows_backend(backend, domain.source, domain.output));
+            assert!(!domain.permits_windows_backend(backend, (2160, 3840), domain.output));
+            assert!(!domain.permits_windows_backend(backend, domain.source, (1280, 720)));
         }
-        assert!(!domain.permits_restoration(
+        assert!(!domain.permits_windows_backend(
             CaptureBackendKind::Auto,
             domain.source,
             domain.output
@@ -4522,6 +4663,35 @@ mod tests {
     }
 
     #[test]
+    fn wgc_resize_keeps_working_pool_when_dxgi_workers_cannot_start() {
+        use CaptureBackendKind::{DxgiDuplication, WindowsGraphicsCapture};
+
+        let mut pool = open_resize_pool(2).unwrap();
+        let mut backend = WindowsGraphicsCapture;
+        update_wgc_resize_pool(&mut backend, DxgiDuplication, &mut pool, |workers| {
+            assert_eq!(workers, 4);
+            Err(ScreenRecorderError::Encode("worker unavailable".into()))
+        });
+        update_wgc_resize_pool(&mut backend, DxgiDuplication, &mut pool, |_| {
+            panic!("retried the failed allocation on the next DXGI frame")
+        });
+        assert_eq!(pool.install(rayon::current_num_threads), 2);
+
+        update_wgc_resize_pool(&mut backend, WindowsGraphicsCapture, &mut pool, |_| {
+            panic!("replaced the existing two-worker pool")
+        });
+        update_wgc_resize_pool(&mut backend, DxgiDuplication, &mut pool, open_resize_pool);
+        assert_eq!(pool.current_num_threads(), 4);
+        update_wgc_resize_pool(
+            &mut backend,
+            WindowsGraphicsCapture,
+            &mut pool,
+            open_resize_pool,
+        );
+        assert_eq!(pool.current_num_threads(), 2);
+    }
+
+    #[test]
     fn capture_alignment_default_is_limited_to_the_measured_clock_and_capture_path() {
         let mut value = config();
         value.region = RecordingRegion::new(0, 0, 3840, 2160);
@@ -4547,6 +4717,75 @@ mod tests {
             value.capture_backend = backend;
             assert!(!value.aligned_capture());
         }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn recording_stream_config_uses_the_requested_capture_rate() {
+        for (backend, prefer_hardware) in [
+            (CaptureBackendKind::DxgiDuplication, true),
+            (CaptureBackendKind::WindowsGraphicsCapture, false),
+        ] {
+            let mut value = DirectRecordingConfig {
+                region: RecordingRegion::new(0, 0, 3840, 2160),
+                maximum_width: Some(1920),
+                maximum_height: Some(1080),
+                output_fps: 60,
+                capture_backend: backend,
+                prefer_hardware_encoder: prefer_hardware,
+                ..config()
+            };
+            for fps in [30, 60, 90, 120] {
+                value.capture_fps = fps;
+                assert_eq!(capture::stream_config(&value, false).target_fps, fps);
+            }
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn wgc_software_threads_require_fixed_60_fps_and_preserve_explicit_resize() {
+        let mut value = config();
+        value.capture_backend = CaptureBackendKind::WindowsGraphicsCapture;
+        value.region = RecordingRegion::new(0, 0, 3840, 2160);
+        value.maximum_width = Some(1920);
+        value.maximum_height = Some(1080);
+        value.capture_fps = 60;
+        value.output_fps = 60;
+        let encoder = ("libx264", false);
+        let enough_workers = DirectRecordingConfig::available_physical_workers() >= 12;
+        let live_session = |config: &DirectRecordingConfig| {
+            DirectRecordingSession::create(config.clone()).unwrap()
+        };
+        let mut session = live_session(&value);
+        assert_eq!(value.streaming_config().encode_threads, 0);
+        assert_eq!(
+            session.encoder_config().encode_threads,
+            if enough_workers { 8 } else { 0 }
+        );
+        for threads in [0, 4] {
+            session.set_encode_threads(threads).unwrap();
+            assert_eq!(session.encoder_config().encode_threads, threads);
+        }
+        assert_eq!(value.resolved_resize_threads(0, false, encoder, 12), 2);
+        assert_eq!(value.resolved_resize_threads(1, true, encoder, 12), 1);
+        assert_eq!(
+            value.resolved_resize_threads(0, false, ("h264_mf", true), 12),
+            4
+        );
+
+        value.prefer_hardware_encoder = true;
+        assert_eq!(live_session(&value).encoder_config().encode_threads, 0);
+        assert_eq!(value.resolved_resize_threads(0, false, encoder, 12), 4);
+        value.prefer_hardware_encoder = false;
+        value.follow_mouse = true;
+        assert_eq!(live_session(&value).encoder_config().encode_threads, 0);
+        assert_eq!(value.resolved_resize_threads(0, false, encoder, 12), 4);
+        value.follow_mouse = false;
+        value.capture_fps = 30;
+        value.output_fps = 30;
+        assert_ne!(live_session(&value).encoder_config().encode_threads, 8);
+        assert_eq!(value.resolved_resize_threads(0, false, encoder, 12), 0);
     }
 
     #[test]
@@ -5031,25 +5270,31 @@ mod tests {
                     config.audio_mode = mode;
                     config.enable_system_audio = system;
                     config.enable_microphone = microphone;
-                    let tracks = config.streaming_config().audio;
                     let count = if mode == RecordingAudioMode::Mixed {
                         usize::from(system || microphone)
                     } else {
                         usize::from(system) + usize::from(microphone)
                     };
-                    assert_eq!(tracks.len(), count);
-                    assert!(tracks.iter().all(|track| track.bitrate_kbps == 160
-                        && track.sample_rate_hz == AUDIO_SAMPLE_RATE
-                        && track.channels == AUDIO_CHANNELS));
-                    assert_eq!(
-                        tracks.iter().filter(|track| track.default).count(),
-                        usize::from(count > 0)
-                    );
-                    if mode == RecordingAudioMode::Separate && count > 0 {
-                        assert_eq!(
-                            tracks[0].track_id,
-                            if system { "system" } else { "microphone" }
-                        );
+                    for format in [ExportFormat::Mp4, ExportFormat::M4a] {
+                        for bitrate in [128, 160, 192] {
+                            config.format = format;
+                            config.audio_bitrate_kbps = bitrate;
+                            let tracks = config.streaming_config().audio;
+                            assert_eq!(tracks.len(), count);
+                            assert!(tracks.iter().all(|track| track.bitrate_kbps == bitrate
+                                && track.sample_rate_hz == AUDIO_SAMPLE_RATE
+                                && track.channels == AUDIO_CHANNELS));
+                            assert_eq!(
+                                tracks.iter().filter(|track| track.default).count(),
+                                usize::from(count > 0)
+                            );
+                            if mode == RecordingAudioMode::Separate && count > 0 {
+                                assert_eq!(
+                                    tracks[0].track_id,
+                                    if system { "system" } else { "microphone" }
+                                );
+                            }
+                        }
                     }
                     for format in [ExportFormat::Gif, ExportFormat::Apng, ExportFormat::Webp] {
                         config.format = format;
@@ -5058,6 +5303,44 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[cfg(any(windows, target_os = "macos"))]
+    #[test]
+    #[ignore = "opens the default system audio endpoint"]
+    fn native_m4a_system_audio_records_pauses_and_finalizes() {
+        #[cfg(target_os = "macos")]
+        use crate::macos::DirectSession as Session;
+        #[cfg(windows)]
+        use DirectRecordingSession as Session;
+
+        let directory = tempfile::tempdir().unwrap();
+        let mut config = config();
+        config.format = ExportFormat::M4a;
+        config.output_path = directory.path().join("capture.m4a");
+        config.enable_system_audio = true;
+        let stream_config = config.streaming_config();
+        let mut session = Session::create(config).unwrap();
+        session.start().unwrap();
+        std::thread::sleep(Duration::from_millis(160));
+        session.pause().unwrap();
+        std::thread::sleep(Duration::from_millis(400));
+        session.resume().unwrap();
+        std::thread::sleep(Duration::from_millis(160));
+        session.stop().unwrap();
+        let clip = snow_recording_export::clip::ClipSource::open(
+            &stream_config.output_path.clone(),
+            Some(stream_config),
+        )
+        .unwrap();
+        assert_eq!((clip.config.width, clip.config.height), (0, 0));
+        assert_eq!(clip.config.audio.len(), 1);
+        assert_eq!(clip.config.audio[0].bitrate_kbps, 160);
+        assert!(
+            (300_000..600_000).contains(&clip.duration_us),
+            "{}",
+            clip.duration_us
+        );
     }
 
     #[test]

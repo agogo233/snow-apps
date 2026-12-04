@@ -115,6 +115,8 @@ class ApiConfigurationSettings final {
 };
 #endif
 
+enum class HistoryViewMode { List, Grid };
+
 class InterfaceSettings final {
   public:
     [[nodiscard]] QColor themePrimaryColor() const;
@@ -153,6 +155,10 @@ class InterfaceSettings final {
     bool setScreenshotHistoryPageSize(int pageSize) const;
     [[nodiscard]] int pinnedWindowManagementPageSize() const;
     bool setPinnedWindowManagementPageSize(int pageSize) const;
+    [[nodiscard]] HistoryViewMode screenshotHistoryViewMode() const;
+    bool setScreenshotHistoryViewMode(HistoryViewMode mode) const;
+    [[nodiscard]] HistoryViewMode pinnedWindowManagementViewMode() const;
+    bool setPinnedWindowManagementViewMode(HistoryViewMode mode) const;
 };
 
 class WindowMemorySettings final {
@@ -263,6 +269,8 @@ class ScreenshotSettings final {
   public:
     [[nodiscard]] QStringList shutterSoundTargets() const;
     bool setShutterSoundTargets(const QStringList& targets) const;
+    [[nodiscard]] bool playShutterSoundOnExport() const;
+    bool setPlayShutterSoundOnExport(bool enabled) const;
 #if SNOW_SHOT_ENABLE_QR_RECOGNITION
     [[nodiscard]] bool autoRecognizeQrCode() const;
     bool setAutoRecognizeQrCode(bool enabled) const;
@@ -414,8 +422,6 @@ class ScreenshotShortcutSettings final {
 class DrawingShortcutSettings final {
   public:
     [[nodiscard]] static bool isReservedShortcut(const shortcuts::ShortcutBinding& shortcut);
-    [[nodiscard]] static bool isReservedShortcutAllowed(const QString& toolId,
-                                                        const shortcuts::ShortcutBinding& shortcut);
 
     [[nodiscard]] shortcuts::ShortcutBindingList select() const;
     bool setSelect(const shortcuts::ShortcutBindingList& bindings) const;
@@ -577,10 +583,14 @@ class RecordingSettings final {
     bool setLoopAnimatedImages(bool enabled) const;
     [[nodiscard]] QString outputFormat() const;
     bool setOutputFormat(const QString& format) const;
+    [[nodiscard]] QString lastTrimExportFormat() const;
+    bool setLastTrimExportFormat(const QString& format) const;
     [[nodiscard]] bool postProcessingEnabled() const;
     bool setPostProcessingEnabled(bool enabled) const;
     [[nodiscard]] QString postProcessingEffect() const;
     bool setPostProcessingEffect(const QString& effect) const;
+    [[nodiscard]] int progressBarSize() const;
+    bool setProgressBarSize(int size) const;
     [[nodiscard]] QColor progressBarColor() const;
     bool setProgressBarColor(const QColor& color) const;
     [[nodiscard]] int mouseTrailDurationMs() const;
@@ -636,6 +646,8 @@ class RecordingSettings final {
     bool setShowCursor(bool show) const;
     [[nodiscard]] QString encoder() const;
     bool setEncoder(const QString& encoder) const;
+    [[nodiscard]] QString audioQuality() const;
+    bool setAudioQuality(const QString& quality) const;
     [[nodiscard]] int videoQuality() const;
     bool setVideoQuality(int quality) const;
     [[nodiscard]] QString encodingPreset() const;
@@ -734,8 +746,13 @@ class PinToScreenSettings final {
     bool setTextColor(const QColor& value) const;
     [[nodiscard]] QColor textBackgroundColor() const;
     bool setTextBackgroundColor(const QColor& value) const;
+    [[nodiscard]] QString imageScalingEffect() const;
+    bool setImageScalingEffect(const QString& value) const;
+    [[nodiscard]] Qt::TransformationMode imageUpscalingMode() const;
     [[nodiscard]] bool showBorderByDefault() const;
     bool setShowBorderByDefault(bool enabled) const;
+    [[nodiscard]] int borderWidth() const;
+    bool setBorderWidth(int value) const;
     [[nodiscard]] bool showShadowByDefault() const;
     bool setShowShadowByDefault(bool enabled) const;
     [[nodiscard]] bool showWindowButtons() const;
@@ -780,6 +797,8 @@ class PinToScreenSettings final {
     bool setAutomaticTextRecognition(bool enabled) const;
     [[nodiscard]] bool autoResizeWindow() const;
     bool setAutoResizeWindow(bool enabled) const;
+    [[nodiscard]] QStringList ignoredExportImageProcessing() const;
+    bool setIgnoredExportImageProcessing(const QStringList& options) const;
 };
 
 class TraySettings final {

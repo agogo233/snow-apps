@@ -155,6 +155,9 @@ impl DeferredRecordingSession {
         config
             .validate()
             .map_err(ScreenRecorderError::InvalidConfig)?;
+        if config.format == snow_recording_export::ExportFormat::M4a {
+            return Err(invalid("M4A uses direct audio recording"));
+        }
         if options
             .working_directory
             .as_ref()
@@ -257,6 +260,10 @@ impl DeferredRecordingSession {
     }
     pub fn capture_viewport(&self) -> Option<crate::CaptureViewport> {
         self.capture_controls.viewport.snapshot()
+    }
+
+    pub fn follow_snapshot(&self) -> Option<crate::FollowSnapshot> {
+        self.capture_controls.viewport.follow_snapshot()
     }
 
     pub fn audio_control(&self) -> AudioControlHandle {
@@ -491,10 +498,11 @@ fn retain_source_failure(
     error: ScreenRecorderError,
 ) -> ScreenRecorderError {
     let path = directory.keep();
-    ScreenRecorderError::Export(format!(
+    let detail = format!(
         "{error}; recorded source files are retained in {}",
         path.display()
-    ))
+    );
+    error.with_recovery(ScreenRecorderError::Export(detail))
 }
 
 fn finalize_source(
@@ -624,7 +632,11 @@ fn pack_source(
             .collect(),
     };
     // Append directly to the source file, then rename on the same filesystem.
-    snow_recording_model::write_recording_bundle(&product.video, &manifest, &assets)?;
+    snow_recording_model::write_recording_bundle_with_compact_audio(
+        &product.video,
+        &manifest,
+        &assets,
+    )?;
     std::fs::rename(&product.video, &path)?;
     Ok(DeferredRecordingSource {
         inner: Arc::new(SourceInner {
@@ -713,11 +725,18 @@ fn run_capture(
         if let Some((capture, canvas, encoder)) = native {
             (encoder, DirectCapture::Gpu(capture), Some(canvas))
         } else {
+            let capture = negotiation
+                .take_capture_deadline()
+                .map(|deadline| DirectCapture::cpu_with_deadline(config, true, Some(deadline)))
+                .transpose()?;
             (
                 StreamingEncoder::builder(source)
                     .recording_source()
                     .create()?,
-                DirectCapture::cpu(config, true)?,
+                match capture {
+                    Some(capture) => capture,
+                    None => DirectCapture::cpu(config, true)?,
+                },
                 None,
             )
         };
@@ -1035,9 +1054,10 @@ fn run_capture(
                         }
                     }
                 }
-                capture_controls
-                    .viewport
-                    .publish(frame.metadata().capture_transform());
+                capture_controls.viewport.publish(
+                    frame.metadata().capture_transform(),
+                    frame.metadata().follow_sample(),
+                );
                 source_changed = false;
                 frame_index.push(slot.pts)?;
                 admitted = true;
@@ -1937,7 +1957,7 @@ mod tests {
         assert_eq!(input.hook_point((-150, 60)), (100, 100));
         let clock = RecordingClock::new(Instant::now());
         let source = DesktopRect {
-            space: DesktopSpace::PhysicalPixels,
+            space: input.geometry.desktop.space,
             x: -150.0,
             y: 30.0,
             width: 50.0,
@@ -2121,6 +2141,7 @@ mod tests {
             enable_microphone: false,
             enable_system_audio: false,
             audio_mode: Default::default(),
+            audio_bitrate_kbps: 160,
             system_audio_gain_db: 0,
             microphone_gain_db: 0,
             show_cursor: false,

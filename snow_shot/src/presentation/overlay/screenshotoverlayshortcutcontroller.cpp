@@ -134,16 +134,23 @@ struct ScreenshotOverlayShortcutController::Impl {
         }
     }
 
-    [[nodiscard]] bool canActivateToolbarShortcut() const {
+    [[nodiscard]] bool canActivateToolbarShortcut(const QString& actionId = {},
+                                                  const QKeyEvent* event = nullptr) const {
+        const bool copyFromRecognition = actionId == QStringLiteral("text_recognition_copy") &&
+                                         recognitionTool(interaction.activeTool());
         return !shortcutManager.inputSuspended() && !interaction.inactive() &&
                !inputHandler.effectDragActive() && !inputHandler.externalDragActive() &&
-               !inputHandler.regionOperationActive() && actions.localShortcutInputAllowed() &&
+               !inputHandler.regionOperationActive() &&
+               (copyFromRecognition && event && actions.recognitionCopyInputAllowed
+                    ? actions.recognitionCopyInputAllowed(*event)
+                    : actions.localShortcutInputAllowed()) &&
                (interaction.selecting() ? inputHandler.canPrepareSelectionForToolbarShortcut()
-                                        : actions.mainToolbarVisible());
+                                        : actions.mainToolbarVisible() || copyFromRecognition);
     }
 
-    bool activateToolbarShortcut(const QString& id, bool drawing) {
-        if (!canActivateToolbarShortcut() || !inputHandler.acceptInput()) {
+    bool activateToolbarShortcut(const QString& id, bool drawing,
+                                 const QKeyEvent* event = nullptr) {
+        if (!canActivateToolbarShortcut(id, event) || !inputHandler.acceptInput()) {
             return false;
         }
         const auto activate = [&] {
@@ -262,6 +269,21 @@ struct ScreenshotOverlayShortcutController::Impl {
                 [this, reverse] { return inputHandler.cycleRegionType(reverse); });
             screenshotBindings.insert(actionId, shortcutManager.addBinding(&q, std::move(binding)));
         }
+        for (bool subtract : {false, true}) {
+            const QString actionId = subtract ? QStringLiteral("subtract_screenshot_region")
+                                              : QStringLiteral("add_screenshot_region");
+            auto binding = fixedBinding(
+                QStringLiteral("screenshot.configured.") + actionId, {},
+                ShortcutManager::StandardPriority::ScreenshotShortcut,
+                [this] { return inputHandler.canActivateRegionOperationShortcut(); },
+                [this, subtract] {
+                    if (!inputHandler.acceptInput())
+                        return false;
+                    inputHandler.beginRegionOperation(subtract);
+                    return true;
+                });
+            screenshotBindings.insert(actionId, shortcutManager.addBinding(&q, std::move(binding)));
+        }
         const QStringList screenshotIds = {
             QStringLiteral("move_tool"),
             QStringLiteral("move_cursor_up"),
@@ -292,6 +314,7 @@ struct ScreenshotOverlayShortcutController::Impl {
             QStringLiteral("quick_save"),
             QStringLiteral("print"),
             QStringLiteral("save_as_file"),
+            QStringLiteral("image_editing"),
             QStringLiteral("upload_to_cloud"),
             QStringLiteral("pin_to_screen"),
             QStringLiteral("pin_window_to_screen"),
@@ -309,7 +332,7 @@ struct ScreenshotOverlayShortcutController::Impl {
             }
             binding.priority = ShortcutManager::StandardPriority::ScreenshotShortcut;
             binding.autoRepeat = actionId.startsWith(QStringLiteral("move_cursor_"));
-            binding.canActivate = [this, actionId](const auto&) {
+            binding.canActivate = [this, actionId](const auto& context) {
                 if (actionId == QStringLiteral("duplicate_latest_region"))
                     return inputHandler.canDuplicateLatestRegion();
                 if (inputHandler.effectDragActive() &&
@@ -383,7 +406,7 @@ struct ScreenshotOverlayShortcutController::Impl {
                 if (actionId.startsWith(QStringLiteral("move_cursor_"))) {
                     return cursorMovementShortcutState();
                 }
-                return canActivateToolbarShortcut();
+                return canActivateToolbarShortcut(actionId, context.event);
             };
             if (actionId.startsWith(QStringLiteral("move_cursor_"))) {
                 binding.canActivateOutsideScope = [this](const auto&) {
@@ -458,7 +481,7 @@ struct ScreenshotOverlayShortcutController::Impl {
                            inputHandler.cancelRegionOperation() ||
                            actions.cancelCaptureViaShortcut();
                 }
-                return activateToolbarShortcut(actionId, false);
+                return activateToolbarShortcut(actionId, false, context.event);
             };
             if (const auto direction = cursorMovementDirection(actionId)) {
                 cursorMovement.configureBinding(binding, *direction, [this](const auto& combined) {
