@@ -67,8 +67,8 @@
             <translation>Добавить шаблон</translation>
         </message>
         <message>
-            <source>Adjust filter intensity</source>
-            <translation>Настроить интенсивность фильтра</translation>
+            <source>Adjust mosaic intensity</source>
+            <translation>Настроить интенсивность мозаики</translation>
         </message>
         <message>
             <source>Adjust opacity</source>
@@ -203,8 +203,8 @@
             <translation>Художник</translation>
         </message>
         <message>
-            <source>Auto filter</source>
-            <translation>Автофильтр</translation>
+            <source>Auto mosaic</source>
+            <translation>Автоматическая мозаика</translation>
         </message>
         <message>
             <source>Auto-scroll</source>
@@ -267,18 +267,6 @@
             <translation>Ширина ластика-кисти %1 (%2 px)</translation>
         </message>
         <message>
-            <source>Brush filter</source>
-            <translation>Кисть-фильтр</translation>
-        </message>
-        <message>
-            <source>Brush filter width</source>
-            <translation>Ширина кисти-фильтра</translation>
-        </message>
-        <message>
-            <source>Brush filter width %1 (%2px)</source>
-            <translation>Ширина кисти-фильтра %1 (%2 px)</translation>
-        </message>
-        <message>
             <source>Brush highlight</source>
             <translation>Кисть-маркер</translation>
         </message>
@@ -299,6 +287,18 @@
             <translation>Ширина кисти-маркера %1 (%2 px)</translation>
         </message>
         <message>
+            <source>Brush mosaic</source>
+            <translation>Мозаика кистью</translation>
+        </message>
+        <message>
+            <source>Brush mosaic width</source>
+            <translation>Ширина кисти мозаики</translation>
+        </message>
+        <message>
+            <source>Brush mosaic width %1 (%2px)</source>
+            <translation>Ширина кисти мозаики %1 (%2 px)</translation>
+        </message>
+        <message>
             <source>Cancel</source>
             <translation>Отмена</translation>
         </message>
@@ -307,8 +307,8 @@
             <translation>Отменить скриншот</translation>
         </message>
         <message>
-            <source>Capture UI during scrolling screenshots</source>
-            <translation>Захватывать интерфейс при скриншоте с прокруткой</translation>
+            <source>Capture interface</source>
+            <translation>Захватывать интерфейс</translation>
         </message>
         <message>
             <source>Cartoonist</source>
@@ -655,18 +655,6 @@
             <translation>Залить области</translation>
         </message>
         <message>
-            <source>Filter</source>
-            <translation>Фильтр</translation>
-        </message>
-        <message>
-            <source>Filter intensity</source>
-            <translation>Интенсивность фильтра</translation>
-        </message>
-        <message>
-            <source>Filter type</source>
-            <translation>Тип фильтра</translation>
-        </message>
-        <message>
             <source>Follow mouse</source>
             <translation>Следовать за мышью</translation>
         </message>
@@ -795,6 +783,10 @@
             <translation>Размер клавиатуры</translation>
         </message>
         <message>
+            <source>Korean</source>
+            <translation>Корейский</translation>
+        </message>
+        <message>
             <source>LaTeX formula recognition</source>
             <translation>Распознавание формул LaTeX</translation>
         </message>
@@ -895,6 +887,14 @@
             <translation>Мозаика</translation>
         </message>
         <message>
+            <source>Mosaic intensity</source>
+            <translation>Интенсивность мозаики</translation>
+        </message>
+        <message>
+            <source>Mosaic type</source>
+            <translation>Тип мозаики</translation>
+        </message>
+        <message>
             <source>Mouse click color</source>
             <translation>Цвет клика мыши</translation>
         </message>
@@ -945,6 +945,18 @@
         <message>
             <source>Move selection vertically (press and hold to drag)</source>
             <translation>Переместить выделение по вертикали (нажмите и удерживайте для перетаскивания)</translation>
+        </message>
+        <message>
+            <source>Multilingual</source>
+            <translation>Многоязычное</translation>
+        </message>
+        <message>
+            <source>Multilingual (Accurate)</source>
+            <translation>Многоязычное (точное)</translation>
+        </message>
+        <message>
+            <source>Multilingual (Fast)</source>
+            <translation>Многоязычное (быстрое)</translation>
         </message>
         <message>
             <source>No fill</source>
@@ -1079,6 +1091,10 @@
             <translation>Модель распознавания</translation>
         </message>
         <message>
+            <source>Recognition: %1</source>
+            <translation>Распознавание: %1</translation>
+        </message>
+        <message>
             <source>Record microphone</source>
             <translation>Записывать микрофон</translation>
         </message>
@@ -1123,12 +1139,12 @@
             <translation>Прямоугольный ластик</translation>
         </message>
         <message>
-            <source>Rectangle filter</source>
-            <translation>Прямоугольный фильтр</translation>
-        </message>
-        <message>
             <source>Rectangle highlight</source>
             <translation>Прямоугольная подсветка</translation>
+        </message>
+        <message>
+            <source>Rectangle mosaic</source>
+            <translation>Прямоугольная мозаика</translation>
         </message>
         <message>
             <source>Rectangle region</source>
@@ -1167,6 +1183,10 @@
             <translation>Римские цифры</translation>
         </message>
         <message>
+            <source>Russian</source>
+            <translation>Русский</translation>
+        </message>
+        <message>
             <source>Save as file</source>
             <translation>Сохранить как файл</translation>
         </message>
@@ -1181,10 +1201,6 @@
         <message>
             <source>Scrolling screenshot</source>
             <translation>Скриншот с прокруткой</translation>
-        </message>
-        <message>
-            <source>Scrolling screenshot settings</source>
-            <translation>Настройки скриншота с прокруткой</translation>
         </message>
         <message>
             <source>Select elements</source>
@@ -1619,10 +1635,6 @@
             <translation>Обрезать видео</translation>
         </message>
         <message>
-            <source>Unable to save scrolling screenshot settings</source>
-            <translation>Не удалось сохранить настройки скриншота с прокруткой</translation>
-        </message>
-        <message>
             <source>Undo</source>
             <translation>Отменить</translation>
         </message>
@@ -1691,6 +1703,10 @@
             <translation>Размер веб-камеры</translation>
         </message>
         <message>
+            <source>When enabled, scrolling screenshots may include the screenshot toolbar and the scrolling screenshot thumbnail preview</source>
+            <translation>Если включить эту опцию, на скриншот с прокруткой могут попасть панель инструментов скриншота и миниатюра для его предпросмотра</translation>
+        </message>
+        <message>
             <source>Yellow</source>
             <translation>Жёлтый</translation>
         </message>
@@ -1742,6 +1758,21 @@
         <message>
             <source>μm</source>
             <translation>мкм</translation>
+        </message>
+    </context>
+    <context>
+        <name>SerialNumberToolbar</name>
+        <message>
+            <source>Create text</source>
+            <translation>Создать текст</translation>
+        </message>
+        <message>
+            <source>Decrease sequence number</source>
+            <translation>Уменьшить номер</translation>
+        </message>
+        <message>
+            <source>Increase sequence number</source>
+            <translation>Увеличить номер</translation>
         </message>
     </context>
     <context>

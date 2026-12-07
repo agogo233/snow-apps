@@ -12,11 +12,14 @@
 
 #include "capturehistorypolicy_p.h"
 
+#include <QDir>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QKeySequence>
+#include <QSaveFile>
 #include <QSet>
 
 #include <algorithm>
@@ -32,6 +35,9 @@ ConfigurationStore& cache() {
     }
     return storage.configuration();
 }
+
+constexpr auto kScrollingInterfaceAcknowledgment =
+    QLatin1StringView("scrolling-interface-acknowledged");
 
 HistoryViewMode historyViewMode(const QString& key) {
     return cache().value(key).toString() == QStringLiteral("grid") ? HistoryViewMode::Grid
@@ -433,6 +439,14 @@ CloudUploadSettings CloudUploadConfigurationSettings::settings() const {
 bool CloudUploadConfigurationSettings::setSettings(const CloudUploadSettings& values) const {
     return cache().setValue(QStringLiteral("cloud_upload/configuration"),
                             cloudUploadSettingsToJson(values));
+}
+
+QString TextRecognitionSettings::modelType() const {
+    return cache().value(QStringLiteral("text_recognition/model_type")).toString();
+}
+
+bool TextRecognitionSettings::setModelType(const QString& value) const {
+    return cache().setValue(QStringLiteral("text_recognition/model_type"), value);
 }
 
 bool TextRecognitionSettings::saveRecognitionResultAsImage() const {
@@ -1134,6 +1148,35 @@ bool GlobalShortcutSettings::setFullscreenDisableScope(const QStringList& scope)
                             QJsonArray::fromStringList(scope));
 }
 
+QStringList SilentExecutionSettings::scenarios() const {
+    return cache().value(QStringLiteral("silent_execution/applies_to")).toVariant().toStringList();
+}
+
+bool SilentExecutionSettings::setScenarios(const QStringList& values) const {
+    return cache().setValue(QStringLiteral("silent_execution/applies_to"),
+                            QJsonArray::fromStringList(values));
+}
+
+QStringList SilentExecutionSettings::excludedActions() const {
+    return cache()
+        .value(QStringLiteral("silent_execution/excluded_actions"))
+        .toVariant()
+        .toStringList();
+}
+
+bool SilentExecutionSettings::setExcludedActions(const QStringList& values) const {
+    return cache().setValue(QStringLiteral("silent_execution/excluded_actions"),
+                            QJsonArray::fromStringList(values));
+}
+
+bool SilentExecutionSettings::minimalMode() const {
+    return cache().value(QStringLiteral("silent_execution/minimal_mode")).toBool();
+}
+
+bool SilentExecutionSettings::setMinimalMode(bool enabled) const {
+    return cache().setValue(QStringLiteral("silent_execution/minimal_mode"), enabled);
+}
+
 QStringList ScreenshotSettings::shutterSoundTargets() const {
     return cache()
         .value(QStringLiteral("screenshot/shutter_sound_notification"))
@@ -1197,6 +1240,21 @@ bool ScreenshotSettings::captureUiInScrollingScreenshot() const {
 bool ScreenshotSettings::setCaptureUiInScrollingScreenshot(bool enabled) const {
     return cache().setValue(QStringLiteral("screenshot/capture_ui_in_scrolling_screenshot"),
                             enabled);
+}
+
+bool ScreenshotSettings::scrollingInterfacePromptAcknowledged() const {
+    const auto directory = ApplicationStorage::instance().deviceStateDirectory();
+    return !directory.isEmpty() &&
+           QFileInfo(QDir(directory).filePath(kScrollingInterfaceAcknowledgment)).isFile();
+}
+
+bool ScreenshotSettings::acknowledgeScrollingInterfacePrompt() const {
+    const auto directory = ApplicationStorage::instance().deviceStateDirectory();
+    if (directory.isEmpty() || !QDir().mkpath(directory))
+        return false;
+
+    QSaveFile file(QDir(directory).filePath(kScrollingInterfaceAcknowledgment));
+    return file.open(QIODevice::WriteOnly) && file.write("1", 1) == 1 && file.commit();
 }
 
 bool ScreenshotSettings::restoreOriginalScreenColors() const {
@@ -2306,6 +2364,14 @@ int RecordingSettings::frameRate() const {
 
 bool RecordingSettings::setFrameRate(int frameRate) const {
     return cache().setValue(QStringLiteral("screen_recording/frame_rate"), frameRate);
+}
+
+int RecordingSettings::mouseEffectsFrameRate() const {
+    return cache().value(QStringLiteral("screen_recording/mouse_effects_frame_rate")).toInt();
+}
+
+bool RecordingSettings::setMouseEffectsFrameRate(int frameRate) const {
+    return cache().setValue(QStringLiteral("screen_recording/mouse_effects_frame_rate"), frameRate);
 }
 
 QString RecordingSettings::animatedImageClarity() const {

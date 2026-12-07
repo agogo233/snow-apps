@@ -389,7 +389,7 @@ class ScreenshotToolPalette final : public QWidget,
     [[nodiscard]] bool activateRememberedDrawingTool();
     void setScrollingAutoScrollIntervalMs(int milliseconds);
     [[nodiscard]] int scrollingAutoScrollIntervalMs() const;
-    void setScrollingSettingsOwnerWindow(QWidget* owner);
+    void setScrollingCaptureInterface(bool enabled);
     void setCursorVisible(bool enabled);
     void setCursorAvailable(bool available);
     void setScreenshotRegionType(ScreenshotRegionType type);
@@ -524,6 +524,7 @@ class ScreenshotToolPalette final : public QWidget,
                                  bool originalImage = false);
     void setJumpToTranslationPageVisible(bool visible);
     void setTextTransformSelections(const QString& formatting, const QString& punctuation);
+    void setTextRecognitionModelAvailable(bool available);
     void setTextTargetLanguage(const QString& language);
     void setTextTranslationServices(const QVector<SnowShotChatModel>& models,
                                     const QString& selection, bool loading);
@@ -625,6 +626,7 @@ class ScreenshotToolPalette final : public QWidget,
     void textSettingsRequested();
     void textFormattingRequested(const QString& value);
     void textPunctuationRequested(const QString& value);
+    void textRecognitionModelRequested(const QString& value, bool translate);
     void textTargetLanguageRequested(const QString& language);
     void textTranslationServicesRequested();
     void textTranslationServiceRequested(const QString& service);
@@ -639,12 +641,12 @@ class ScreenshotToolPalette final : public QWidget,
     void quickSaveRequested();
     void scrollingRecognitionModeChanged(ScreenshotScrollingRecognitionMode mode);
     void scrollingSelectionMoveStarted(ScreenshotScrollingRecognitionMode axis,
-                                       QPoint globalPosition);
-    void scrollingSelectionMoveUpdated(QPoint globalPosition);
+                                       QPointF globalPosition);
+    void scrollingSelectionMoveUpdated(QPointF globalPosition);
     void scrollingSelectionMoveFinished();
     void scrollingAutoScrollChanged(bool enabled);
     void scrollingAutoScrollIntervalMsChanged(int milliseconds);
-    void scrollingCaptureSettingsChanged();
+    void scrollingCaptureInterfaceChanged(bool enabled);
     void screenRecordRequested();
     void sequenceNumberDecrementRequested();
     void sequenceNumberIncrementRequested();
@@ -759,6 +761,7 @@ class ScreenshotToolPalette final : public QWidget,
     void retranslateDrawTemplateUi();
     void createShowOriginalImageButton();
     void createTextRecognitionActionFamily();
+    void syncTextRecognitionModelSelection();
 #if SNOW_SHOT_ENABLE_TABLE_RECOGNITION
     void createTableRecognitionActionFamily();
 #endif
@@ -767,8 +770,7 @@ class ScreenshotToolPalette final : public QWidget,
     void refreshRecognitionModelSelect();
     void refreshTextTranslationServiceSelect();
     void createScrollingRecognitionActionFamily();
-    void openScrollingSettings();
-    void closeScrollingSettings();
+    void updateScrollingCaptureInterfaceMetrics();
     void createStyleFamily(Tool tool);
     void registerStyleFamily(QWidget* controls, std::initializer_list<Tool> tools);
     void replayMaterializedState(Tool tool);
@@ -1103,6 +1105,7 @@ class ScreenshotToolPalette final : public QWidget,
     ScreenshotRecognitionModelState m_conversionModelState;
     adqt::widgets::AdSelect* m_textFormattingSelect = nullptr;
     adqt::widgets::AdSelect* m_textPunctuationSelect = nullptr;
+    adqt::widgets::AdSelect* m_textRecognitionModelSelect = nullptr;
     adqt::widgets::AdSelect* m_textTargetLanguageSelect = nullptr;
     QSpacerItem* m_textTargetLanguageSpacer = nullptr;
     adqt::widgets::AdSelect* m_textTranslationServiceSelect = nullptr;
@@ -1120,10 +1123,7 @@ class ScreenshotToolPalette final : public QWidget,
     adqt::widgets::AdButton* m_scrollingMoveVerticalButton = nullptr;
     QPointer<adqt::widgets::AdButton> m_scrollingMoveButton;
     QWidget* m_scrollingRecognitionControls = nullptr;
-    adqt::widgets::AdModal* m_scrollingSettingsModal = nullptr;
-    int m_scrollingSettingsSurfaceCount = 0;
-    bool m_scrollingSettingsRecapturePending = false;
-    QPointer<QWidget> m_scrollingSettingsOwnerWindow;
+    adqt::widgets::AdCheckbox* m_scrollingCaptureInterfaceCheckbox = nullptr;
     adqt::widgets::AdButton* m_scrollingVerticalButton = nullptr;
     adqt::widgets::AdButton* m_scrollingHorizontalButton = nullptr;
     adqt::widgets::AdButton* m_screenRecordButton = nullptr;
@@ -1260,6 +1260,7 @@ class ScreenshotToolPalette final : public QWidget,
     adqt::widgets::AdControlScaleScope* m_scaleScope = nullptr;
     bool m_scaleCommitActive = false;
     qreal m_physicalScale = 1.0;
+    qreal m_toolGroupPopoverScale = 1.0;
     qreal m_selectionOpacity = 1.0;
     bool m_selectionOpacityMixed = false;
     bool m_selectionOpacityInitialized = false;
@@ -1271,6 +1272,7 @@ class ScreenshotToolPalette final : public QWidget,
     bool m_selectionOpacityAvailable = false;
     bool m_selectionActionAvailabilityInitialized = false;
     bool m_scrollingScreenshotMode = false;
+    bool m_scrollingCaptureInterface = true;
     int m_scrollingAutoScrollIntervalMs = kScreenshotScrollingAutoScrollIntervalDefault;
     IconNumericValuePreviewButton* m_scrollingAutoScrollIntervalEditor = nullptr;
     bool m_scrollingAutoScroll = false;
@@ -1341,6 +1343,7 @@ class ScreenshotToolPalette final : public QWidget,
     bool m_tableCanReset = false;
     QString m_textFormattingSelection;
     QString m_textPunctuationSelection;
+    bool m_textRecognitionModelAvailable = false;
     QString m_textTargetLanguageSelection = QStringLiteral("en");
     QVector<SnowShotChatModel> m_textTranslationServices;
     QString m_textTranslationServiceSelection;

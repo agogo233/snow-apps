@@ -14,6 +14,7 @@
 #include <memory>
 
 class SnowShotApiClient;
+class TranslationPageWidget;
 class QEvent;
 class QPaintEvent;
 class QStackedWidget;
@@ -43,6 +44,7 @@ class ContentCardWidget final : public QFrame {
     void showGeneralSettings();
     void showScreenshotSettings();
     void showTranslation(const QString& text);
+    [[nodiscard]] TranslationPageWidget* translationPage() const;
     void applyTheme(const snow_shot::presentation::styles::ThemeColorScheme& scheme);
     void setSkinMaskOpacity(qreal opacity);
     void trackHistoryBatchExport(QObject& session);
@@ -58,7 +60,8 @@ class ContentCardWidget final : public QFrame {
     void
     globalMouseDragRequested(snow_shot::presentation::settings::SettingsGlobalMouseAction action);
     void screenshotHistoryEditRequested(const QString& recordId);
-    void imageDragRequested(QObject* gesture, const QImage& image);
+    void imageDragRequested(QObject* gesture,
+                            const snow_shot::presentation::HistoryExportEntries& entries);
     void
     historyBatchExportRequested(const snow_shot::presentation::HistoryBatchExportRequest& request);
     void screenshotHistoryPinRequested(const QString& recordId);

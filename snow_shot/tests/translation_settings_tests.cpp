@@ -893,9 +893,9 @@ int main(int argc, char** argv) {
         require(backend.switchEnabled(copyImageBinding),
                 "translation image copy remains available in text mode");
         session.refreshAll();
-        require(!session.state(layoutId).enabled &&
+        require(session.state(layoutId).enabled &&
                     translation.layoutProcessing() == QStringLiteral("original"),
-                "disabled layout selector retains its choice");
+                "layout is configurable when translations open in the editor");
         require(!backend.applySelectValue(layoutBinding, QStringLiteral("unsupported")),
                 "reject unknown mode");
         require(backend.resetSection(settings::SettingsSectionReset::Translation),
@@ -925,6 +925,13 @@ int main(int argc, char** argv) {
                 "reset Translation restores all seven settings");
 
         const auto processingBinding = settings::SettingsSelectBinding::OcrTextDetectionProcessing;
+        const auto modelType = settings::SettingsSelectBinding::OcrModelType;
+        for (const auto& value : {QStringLiteral("russian_v5"), QStringLiteral("korean_v5")}) {
+            require(backend.applySelectValue(modelType, value) &&
+                        storage::TextRecognitionSettings().modelType() == value &&
+                        backend.selectValue(modelType).toString() == value,
+                    "language-specific OCR models round trip through the shared preference");
+        }
         require(backend.applySelectValue(processingBinding, QStringLiteral("speed_first")) &&
                     backend.selectValue(processingBinding).toString() ==
                         QStringLiteral("speed_first"),

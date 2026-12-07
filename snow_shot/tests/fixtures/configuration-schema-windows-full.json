@@ -2123,6 +2123,20 @@
       "valueKind": "Integer"
     },
     {
+      "allowedStringValues": [],
+      "defaultJsonType": 2,
+      "defaultStringIsNull": false,
+      "defaultValue": 60,
+      "integerRange": [
+        30,
+        120,
+        1
+      ],
+      "key": "screen_recording/mouse_effects_frame_rate",
+      "maximumListItems": -1,
+      "valueKind": "Integer"
+    },
+    {
       "allowedStringValues": [
         "ultrafast",
         "veryfast",
@@ -6500,7 +6514,8 @@
     {
       "allowedStringValues": [
         "auto_save",
-        "upload_to_cloud"
+        "upload_to_cloud",
+        "close"
       ],
       "defaultJsonType": 4,
       "defaultStringIsNull": false,
@@ -6513,7 +6528,8 @@
     {
       "allowedStringValues": [
         "copy_file",
-        "upload_to_cloud"
+        "upload_to_cloud",
+        "close"
       ],
       "defaultJsonType": 4,
       "defaultStringIsNull": false,
@@ -6526,7 +6542,8 @@
     {
       "allowedStringValues": [
         "copy_to_clipboard",
-        "upload_to_cloud"
+        "upload_to_cloud",
+        "close"
       ],
       "defaultJsonType": 4,
       "defaultStringIsNull": false,
@@ -6540,7 +6557,8 @@
       "allowedStringValues": [
         "copy_to_clipboard",
         "auto_save",
-        "upload_to_cloud"
+        "upload_to_cloud",
+        "close"
       ],
       "defaultJsonType": 4,
       "defaultStringIsNull": false,
@@ -6552,7 +6570,8 @@
     },
     {
       "allowedStringValues": [
-        "auto_save"
+        "auto_save",
+        "close"
       ],
       "defaultJsonType": 4,
       "defaultStringIsNull": false,

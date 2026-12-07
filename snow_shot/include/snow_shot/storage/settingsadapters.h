@@ -47,8 +47,19 @@ class ExtendedFeaturesSettings final {
 };
 #endif
 
+#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
+struct TranslationPageSettings {
+    inline static const QString textFontSizeKey =
+        QStringLiteral("interface/translation_text_font_size");
+    static constexpr int minimumTextFontSize = 12;
+    static constexpr int maximumTextFontSize = 48;
+};
+#endif
+
 class TextRecognitionSettings final {
   public:
+    [[nodiscard]] QString modelType() const;
+    bool setModelType(const QString& value) const;
     [[nodiscard]] bool saveRecognitionResultAsImage() const;
     bool setSaveRecognitionResultAsImage(bool enabled) const;
     [[nodiscard]] bool showOriginalImagePreview() const;
@@ -265,6 +276,16 @@ class GlobalShortcutSettings final {
     bool setFullscreenDisableScope(const QStringList& scope) const;
 };
 
+class SilentExecutionSettings final {
+  public:
+    [[nodiscard]] QStringList scenarios() const;
+    bool setScenarios(const QStringList& values) const;
+    [[nodiscard]] QStringList excludedActions() const;
+    bool setExcludedActions(const QStringList& values) const;
+    [[nodiscard]] bool minimalMode() const;
+    bool setMinimalMode(bool enabled) const;
+};
+
 class ScreenshotSettings final {
   public:
     [[nodiscard]] QStringList shutterSoundTargets() const;
@@ -283,6 +304,8 @@ class ScreenshotSettings final {
     bool setScrollingAutoScrollIntervalMs(int milliseconds) const;
     [[nodiscard]] bool captureUiInScrollingScreenshot() const;
     bool setCaptureUiInScrollingScreenshot(bool enabled) const;
+    [[nodiscard]] bool scrollingInterfacePromptAcknowledged() const;
+    [[nodiscard]] bool acknowledgeScrollingInterfacePrompt() const;
     [[nodiscard]] bool restoreOriginalScreenColors() const;
     bool setRestoreOriginalScreenColors(bool enabled) const;
     [[nodiscard]] QString apiMode() const;
@@ -573,6 +596,8 @@ class RecordingSettings final {
     bool setScreenRecordingClarity(const QString& clarity) const;
     [[nodiscard]] int frameRate() const;
     bool setFrameRate(int frameRate) const;
+    [[nodiscard]] int mouseEffectsFrameRate() const;
+    bool setMouseEffectsFrameRate(int frameRate) const;
     [[nodiscard]] QString animatedImageClarity() const;
     bool setAnimatedImageClarity(const QString& clarity) const;
     [[nodiscard]] int animatedImageFrameRate() const;

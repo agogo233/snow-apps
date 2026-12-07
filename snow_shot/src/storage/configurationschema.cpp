@@ -479,6 +479,10 @@ constexpr ConfigurationIntegerRange kSchemaRange1{kConfigurationSchemaVersion,
 constexpr SchemaString kSchemaStrings4[] = {u"system", u"light", u"dark"};
 constexpr SchemaAllowedValues kSchemaAllowed1 = {kSchemaStrings4, std::size(kSchemaStrings4)};
 constexpr ConfigurationIntegerRange kSchemaRange2{12, 32, 1};
+#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
+constexpr ConfigurationIntegerRange kTranslationTextFontSizeRange{
+    0, TranslationPageSettings::maximumTextFontSize, 1};
+#endif
 constexpr SchemaAllowedValues kSchemaAllowed2 = {nullptr, 0, SchemaAllowedProvider::SkinPositions};
 constexpr SchemaString kSchemaStrings5[] = {u"overlay", u"contain"};
 constexpr SchemaAllowedValues kSchemaAllowed3 = {kSchemaStrings5, std::size(kSchemaStrings5)};
@@ -502,7 +506,8 @@ constexpr SchemaString kSchemaStrings11[] = {u"manual", u"check", u"download", u
                                                                   std::size(kSchemaStrings11)};
 constexpr SchemaString kSchemaStrings12[] = {u"none", u"system", u"manual"};
 constexpr SchemaAllowedValues kSchemaAllowed10 = {kSchemaStrings12, std::size(kSchemaStrings12)};
-constexpr SchemaString kSchemaStrings13[] = {u"extra_small", u"small", u"medium"};
+constexpr SchemaString kSchemaStrings13[] = {u"extra_small", u"small", u"medium", u"russian_v5",
+                                             u"korean_v5"};
 constexpr SchemaAllowedValues kSchemaAllowed11 = {kSchemaStrings13, std::size(kSchemaStrings13)};
 constexpr SchemaString kSchemaStrings15[] = {u"accuracy_first", u"speed_first"};
 constexpr SchemaAllowedValues kSchemaAllowed13 = {kSchemaStrings15, std::size(kSchemaStrings15)};
@@ -539,6 +544,14 @@ constexpr SchemaString kMenuActions[] = {u"pin_to_screen", u"pin_to_screen_and_a
                                          u"stitch_images", u"split_images",
                                          u"edit_images",   u"compress_images"};
 constexpr SchemaAllowedValues kAllowedMenuActions{kMenuActions, std::size(kMenuActions)};
+constexpr SchemaString kSilentScenarioValues[] = {u"global_shortcuts", u"global_mouse",
+                                                  u"auto_execute_after_text_recognition"};
+constexpr SchemaAllowedValues kSilentScenarios = {kSilentScenarioValues,
+                                                  std::size(kSilentScenarioValues)};
+constexpr SchemaString kSilentActionValues[] = {u"copy_to_clipboard", u"pin_to_screen",
+                                                u"text_recognition_copy", u"quick_save"};
+constexpr SchemaAllowedValues kSilentActions = {kSilentActionValues,
+                                                std::size(kSilentActionValues)};
 constexpr SchemaString kDefaultFullscreenDisableScope[] = {u"global_shortcuts"};
 constexpr SchemaString kFullscreenDisableScopeValues[] = {u"global_shortcuts", u"global_mouse"};
 constexpr SchemaAllowedValues kFullscreenDisableScopeAllowed = {
@@ -568,6 +581,7 @@ constexpr SchemaString kRecordingAudioQualities[] = {u"medium", u"high", u"highe
 constexpr SchemaAllowedValues kRecordingAudioQualityAllowed = {kRecordingAudioQualities,
                                                                std::size(kRecordingAudioQualities)};
 constexpr ConfigurationIntegerRange kSchemaRange6{100, 2000, 100};
+constexpr ConfigurationIntegerRange kMouseEffectsFrameRateRange{30, 120, 1};
 constexpr ConfigurationIntegerRange kSchemaRange7{32, 128, 8};
 constexpr ConfigurationIntegerRange kSchemaRange8{0, 7, 1};
 constexpr ConfigurationIntegerRange kSchemaRange9{50, 500, 1};
@@ -1059,6 +1073,8 @@ constexpr SchemaEntryDescriptor kEntryDescriptors[] = {
      ConfigurationValueKind::Structured},
     {u"interface/translation_window_size", emptyObjectDefault(),
      ConfigurationValueKind::Structured},
+    {u"interface/translation_text_font_size", integerDefault(0), ConfigurationValueKind::Integer,
+     &kTranslationTextFontSizeRange},
 #endif
     {u"text_recognition/save_recognition_result_as_image", booleanDefault(true),
      ConfigurationValueKind::Boolean},
@@ -1154,6 +1170,12 @@ constexpr SchemaEntryDescriptor kEntryDescriptors[] = {
      ConfigurationValueKind::String, nullptr, &kSchemaAllowed20},
     {u"global_shortcuts/fullscreen_disable_scope", stringsDefault(kDefaultFullscreenDisableScope),
      ConfigurationValueKind::StringList, nullptr, &kFullscreenDisableScopeAllowed},
+
+    {u"silent_execution/applies_to", emptyArrayDefault(), ConfigurationValueKind::StringList,
+     nullptr, &kSilentScenarios},
+    {u"silent_execution/minimal_mode", booleanDefault(true), ConfigurationValueKind::Boolean},
+    {u"silent_execution/excluded_actions", emptyArrayDefault(), ConfigurationValueKind::StringList,
+     nullptr, &kSilentActions},
 
     {u"global_mouse/screenshot", emptyObjectDefault(), ConfigurationValueKind::Structured},
 #ifdef Q_OS_MACOS
@@ -1271,6 +1293,8 @@ constexpr SchemaEntryDescriptor kEntryDescriptors[] = {
      nullptr, &kRecordingAudioQualityAllowed},
     {u"screen_recording/video_quality", integerDefault(80), ConfigurationValueKind::Integer,
      &kSchemaRange3},
+    {u"screen_recording/mouse_effects_frame_rate", integerDefault(60),
+     ConfigurationValueKind::Integer, &kMouseEffectsFrameRateRange},
     {u"screen_recording/encoding_preset", stringDefault(u"veryfast"),
      ConfigurationValueKind::String, nullptr, &kSchemaAllowed27},
 
@@ -3131,6 +3155,15 @@ ConfigurationNormalization ConfigurationSchema::normalize(const QString& key,
     }
 #endif
 #if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
+    if (key == TranslationPageSettings::textFontSizeKey) {
+        const auto size =
+            normalizeIntegerRange(value, 0, TranslationPageSettings::maximumTextFontSize);
+        if (const int pixels = size.value.toInt();
+            pixels > 0 && pixels < TranslationPageSettings::minimumTextFontSize) {
+            return {};
+        }
+        return size;
+    }
     if (key == QStringLiteral("screenshot_translation/source_language") ||
         key == QStringLiteral("screenshot_translation/target_language") ||
         key == QStringLiteral("screenshot_translation/secondary_target_language")) {

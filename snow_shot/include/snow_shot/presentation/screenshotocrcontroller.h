@@ -39,6 +39,7 @@ class QTextDocument;
 struct ScreenshotCaptureState;
 struct ScreenshotTableCommandState;
 struct ScreenshotRecognitionResults;
+struct ScreenshotRecognitionTarget;
 struct ScreenshotClipboardOriginalContent;
 
 namespace snow_shot::presentation {
@@ -84,6 +85,13 @@ class ScreenshotOcrController final : public QObject {
 
     void activate();
     void activateAndCopy(bool translationAwaitingOcr = false);
+    // Reuse matching recognition work or admit a fresh render before retiring the capture.
+    std::unique_ptr<ScreenshotRecognitionSessionController> takeTextCopySession(QString& error);
+    using CopyPrepared = std::function<void(ScreenshotRecognitionSessionController*,
+                                            std::unique_ptr<QMimeData>, QString)>;
+    std::unique_ptr<ScreenshotRecognitionSessionController>
+    takeResultCopySession(ScreenshotClipboardService::PublicationId publication,
+                          CopyPrepared prepared, QString& error);
     void activateTextTranslation();
     void activateTable();
     void activateDocument();
@@ -121,12 +129,14 @@ class ScreenshotOcrController final : public QObject {
 
     void setShowOriginalImage(bool show);
     void beginTextEditing();
+    void toggleTextEditing();
     void beginTextTranslation();
-    void endTextEditing();
+    void endTextTranslation();
     void openTranslationSettings();
     void resetTextEditing();
     void applyTextFormatting(const QString& value);
     void applyTextPunctuation(const QString& value);
+    bool applyTextRecognitionModel(const QString& value, bool translate);
     void applyTextTargetLanguage(const QString& language);
     void requestTextTranslationServices();
     void applyTextTranslationService(const QString& service);
@@ -161,6 +171,9 @@ class ScreenshotOcrController final : public QObject {
         bool selectionHandlesVisible = true;
         bool selectionBorderVisible = true;
     };
+    void createSession();
+    [[nodiscard]] ScreenshotRecognitionTarget composeSessionTarget(const QString& key) const;
+    std::unique_ptr<ScreenshotRecognitionSessionController> releaseSession();
     void activateMode(Mode mode, bool textTranslation = false,
                       ScreenshotClipboardService::PublicationId copyPublication = 0);
     void finishExplicitCopy(quint64 publication);

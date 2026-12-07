@@ -900,10 +900,6 @@
             <translation>橡皮擦</translation>
         </message>
         <message>
-            <source>Filter</source>
-            <translation>濾鏡</translation>
-        </message>
-        <message>
             <source>Hidden annotation toolbar tools</source>
             <translation>隱藏的標註工具列工具</translation>
         </message>
@@ -922,6 +918,10 @@
         <message>
             <source>Magnifier</source>
             <translation>放大鏡</translation>
+        </message>
+        <message>
+            <source>Mosaic</source>
+            <translation>馬賽克</translation>
         </message>
         <message>
             <source>No hidden tools</source>
@@ -1994,6 +1994,10 @@
             <translation>應用程式快速鍵</translation>
         </message>
         <message>
+            <source>Applies to</source>
+            <translation>適用情境</translation>
+        </message>
+        <message>
             <source>Applies to all three skins. Overlay fills each surface and crops the edges. Contain shows the whole image</source>
             <translation>適用於三種佈景。覆蓋模式填滿各個介面並裁剪邊緣，適應模式顯示完整影像</translation>
         </message>
@@ -2222,12 +2226,12 @@
             <translation>畫筆</translation>
         </message>
         <message>
-            <source>Brush filter</source>
-            <translation>畫筆濾鏡</translation>
-        </message>
-        <message>
             <source>Brush highlight</source>
             <translation>畫筆醒目提示</translation>
+        </message>
+        <message>
+            <source>Brush mosaic</source>
+            <translation>畫筆馬賽克</translation>
         </message>
         <message>
             <source>Cancel</source>
@@ -2312,6 +2316,10 @@
         <message>
             <source>Child elements</source>
             <translation>子元素</translation>
+        </message>
+        <message>
+            <source>Choose actions that use their usual screenshot workflow</source>
+            <translation>選擇仍依一般截圖流程執行的動作</translation>
         </message>
         <message>
             <source>Choose an image for Snow Shot's custom tray menu. Native system menus keep their system appearance. Clear the path to remove this skin</source>
@@ -2482,6 +2490,10 @@
             <translation>選擇何時可以在固定到螢幕的截圖上選取辨識出的文字</translation>
         </message>
         <message>
+            <source>Choose when to close the screenshot interface and run the action in the background</source>
+            <translation>選擇在哪些情境下關閉截圖介面並在背景執行動作</translation>
+        </message>
+        <message>
             <source>Choose when to play the shutter sound</source>
             <translation>選擇在哪些截圖情境播放快門聲</translation>
         </message>
@@ -2552,6 +2564,10 @@
         <message>
             <source>Clipboard content</source>
             <translation>剪貼簿內容</translation>
+        </message>
+        <message>
+            <source>Close</source>
+            <translation>關閉</translation>
         </message>
         <message>
             <source>Close all windows</source>
@@ -2994,10 +3010,6 @@
             <translation>在辨識和翻譯結果旁顯示原始影像</translation>
         </message>
         <message>
-            <source>Display translated text in the original image</source>
-            <translation>在原始影像中顯示翻譯後的文字</translation>
-        </message>
-        <message>
             <source>Distance annotation</source>
             <translation>距離標註</translation>
         </message>
@@ -3130,6 +3142,10 @@
             <translation>橡皮擦</translation>
         </message>
         <message>
+            <source>Excluded actions</source>
+            <translation>排除的動作</translation>
+        </message>
+        <message>
             <source>Execution order</source>
             <translation>執行順序</translation>
         </message>
@@ -3196,10 +3212,6 @@
         <message>
             <source>Fill style</source>
             <translation>填滿樣式</translation>
-        </message>
-        <message>
-            <source>Filter</source>
-            <translation>濾鏡</translation>
         </message>
         <message>
             <source>Fix bottom-left corner</source>
@@ -3388,6 +3400,10 @@
         <message>
             <source>Hide other windows</source>
             <translation>隱藏其他視窗</translation>
+        </message>
+        <message>
+            <source>Hide the selection mask, area type hint, and shortcut hints when a silent action is known at the start</source>
+            <translation>若開始截圖時已確定靜默執行，則隱藏選取範圍遮罩、截圖區域類型提示和截圖快速鍵提示</translation>
         </message>
         <message>
             <source>Hide the toolbar near the left or right screen edge. Hover over the edge control to show it again</source>
@@ -3626,6 +3642,10 @@
             <translation>Snow Shot 工具內使用的鍵盤快速鍵</translation>
         </message>
         <message>
+            <source>Korean V5</source>
+            <translation>韓語 V5</translation>
+        </message>
+        <message>
             <source>Landscape A4</source>
             <translation>橫向 A4</translation>
         </message>
@@ -3818,6 +3838,10 @@
             <translation>滑鼠中鍵動作</translation>
         </message>
         <message>
+            <source>Minimal mode</source>
+            <translation>簡潔模式</translation>
+        </message>
+        <message>
             <source>Minimum confidence required to switch to the secondary target language</source>
             <translation>切換至次要目標語言所需的最低信心度</translation>
         </message>
@@ -3838,12 +3862,20 @@
             <translation>顯示器中央輔助線顏色</translation>
         </message>
         <message>
+            <source>Mosaic</source>
+            <translation>馬賽克</translation>
+        </message>
+        <message>
             <source>Mouse actions for the current selection or smart selection preview</source>
             <translation>目前選取區域或智慧選取預覽的滑鼠操作</translation>
         </message>
         <message>
             <source>Mouse combinations for screenshot actions</source>
             <translation>截圖操作的滑鼠組合</translation>
+        </message>
+        <message>
+            <source>Mouse effects frame rate</source>
+            <translation>滑鼠效果影格率</translation>
         </message>
         <message>
             <source>Mouse gestures for screenshots and pinned windows</source>
@@ -4026,6 +4058,10 @@
             <translation>在主視窗開啟固定到螢幕管理頁面</translation>
         </message>
         <message>
+            <source>Open the plain-text editor first when this setting is off</source>
+            <translation>關閉此設定時，先開啟純文字編輯器</translation>
+        </message>
+        <message>
             <source>Open the screenshot history page in the main window</source>
             <translation>在主視窗開啟截圖歷史</translation>
         </message>
@@ -4044,10 +4080,6 @@
         <message>
             <source>Original</source>
             <translation>原始</translation>
-        </message>
-        <message>
-            <source>Original image translation</source>
-            <translation>原圖翻譯</translation>
         </message>
         <message>
             <source>Other</source>
@@ -4414,12 +4446,12 @@
             <translation>螢幕錄製工具列</translation>
         </message>
         <message>
-            <source>Rectangle filter</source>
-            <translation>矩形濾鏡</translation>
-        </message>
-        <message>
             <source>Rectangle highlight</source>
             <translation>矩形醒目提示</translation>
+        </message>
+        <message>
+            <source>Rectangle mosaic</source>
+            <translation>矩形馬賽克</translation>
         </message>
         <message>
             <source>Redo</source>
@@ -4598,6 +4630,10 @@
             <translation>截圖上傳後執行</translation>
         </message>
         <message>
+            <source>Run screenshot actions in the background</source>
+            <translation>在背景執行截圖動作</translation>
+        </message>
+        <message>
             <source>Runs after a successful manual cloud upload</source>
             <translation>手動上傳至雲端成功後執行</translation>
         </message>
@@ -4616,6 +4652,10 @@
         <message>
             <source>Runs when AirDrop confirms sharing</source>
             <translation>在 AirDrop 確認分享成功後執行</translation>
+        </message>
+        <message>
+            <source>Russian V5</source>
+            <translation>俄語 V5</translation>
         </message>
         <message>
             <source>Save as file</source>
@@ -4922,6 +4962,10 @@
             <translation>設定 Ctrl+滑鼠滾輪調整固定到螢幕視窗不透明度的步長</translation>
         </message>
         <message>
+            <source>Set how often mouse positions are sampled for effects such as trails. Sampling runs at least as fast as video</source>
+            <translation>設定滑鼠軌跡等效果的位置取樣頻率。取樣頻率不會低於影片影格率</translation>
+        </message>
+        <message>
             <source>Set quality for image files saved outside the Snow Shot dialog</source>
             <translation>設定在 Snow Shot 對話框以外儲存的影像檔案品質</translation>
         </message>
@@ -5190,12 +5234,20 @@
             <translation>顯示工具列</translation>
         </message>
         <message>
+            <source>Show translation on the original image by default</source>
+            <translation>預設在原圖上顯示翻譯結果</translation>
+        </message>
+        <message>
             <source>Show window buttons</source>
             <translation>顯示視窗按鈕</translation>
         </message>
         <message>
             <source>Shutter sound notification</source>
             <translation>快門聲音通知</translation>
+        </message>
+        <message>
+            <source>Silent execution</source>
+            <translation>靜默執行</translation>
         </message>
         <message>
             <source>Skin blur level</source>
@@ -5880,6 +5932,10 @@
         <message>
             <source>Zip archives (*.zip);;All files (*.*)</source>
             <translation>Zip 壓縮檔 (*.zip);;所有檔案 (*.*)</translation>
+        </message>
+        <message>
+            <source>fps</source>
+            <translation>影格/秒</translation>
         </message>
         <message>
             <source>px</source>

@@ -440,6 +440,53 @@ void screenshotInteractionCatalog() {
             "smart selection modes must preserve their order, labels, and default");
 }
 
+void exportTasksCatalog(const settings::SettingsSectionDefinition& taskSection) {
+    qsizetype visibleRows = 0;
+    for (const auto& row : storage::exportTaskRows) {
+#ifndef Q_OS_MACOS
+        if (row.trigger == storage::ExportTrigger::ScreenshotAirDrop ||
+            row.trigger == storage::ExportTrigger::PinnedAirDrop)
+            continue;
+#endif
+        const auto& item = taskSection.items.at(visibleRows++);
+        const auto& multi = std::get<settings::SettingsMultiSelectDefinition>(item.payload);
+        QStringList ids;
+        for (const auto& option : multi.options)
+            ids << option.value.toString();
+        QStringList expectedIds;
+        for (const auto& option : storage::exportTaskOptions(row.trigger))
+            expectedIds.append(option.id.toString());
+        const auto close = ids.indexOf(QStringLiteral("close"));
+        require((close >= 0) == row.key.startsWith(u"export_tasks/pinned_") &&
+                    (close < 0 ||
+                     (close == ids.size() - 1 &&
+                      multi.options.at(close).label.translated() == QStringLiteral("Close"))),
+                "Close is the last option for each visible pinned export trigger");
+        if (row.trigger == storage::ExportTrigger::ScreenshotCopy) {
+            const QStringList types{
+                QStringLiteral("Normal"), QStringLiteral("Scrolling screenshot"),
+                QStringLiteral("Focused window"), QStringLiteral("Current monitor")};
+            QStringList labels;
+            for (const auto& option : multi.options)
+                labels.append(option.label.translated());
+            QStringList expected;
+            for (const auto& action : {QStringLiteral("Auto-save"), QStringLiteral("Pin to screen"),
+                                       QStringLiteral("Upload to cloud")}) {
+                expected.append(action);
+                for (const auto& type : types)
+                    expected.append(QStringLiteral("%1 (%2)").arg(action, type));
+            }
+            require(labels == expected, "copy task labels identify all four types in action order");
+        }
+        require(item.configurationKey == row.key &&
+                    multi.binding == settings::exportTaskBinding(row.trigger) && ids == expectedIds,
+                "each action exposes its own ordered task selection");
+    }
+    require(visibleRows == taskSection.items.size() &&
+                taskSection.reset == settings::SettingsSectionReset::ExportTasks,
+            "the export tasks section has its own reset");
+}
+
 void builtInCatalogIsCompleteAndValid() {
     const settings::SettingsCatalog& catalog = settings::builtInSettingsRegistry().catalog();
     require(catalog.validationErrors().isEmpty(), "built-in settings catalog must validate");
@@ -719,12 +766,10 @@ void builtInCatalogIsCompleteAndValid() {
                 storage::ConfigurationSchema::defaultValue(selectionResizeMode->configurationKey)
                         .toString() == QStringLiteral("follow_mouse_movement"),
             "selection resize mode must offer both follow styles and default to mouse movement");
-    qsizetype sectionCount = 0;
     QSet<QString> itemIds;
     bool foundUpdates = false;
     QSet<QString> objectNames;
     for (const auto& page : catalog.pages()) {
-        sectionCount += page.sections.size();
         require(!page.id.isEmpty() && !page.route.isEmpty() && page.title.isValid() &&
                     page.description.isValid(),
                 "page metadata must be complete");
@@ -783,16 +828,6 @@ void builtInCatalogIsCompleteAndValid() {
             }
         }
     }
-#ifdef Q_OS_MACOS
-    require(sectionCount == 58, "macOS includes permissions and merged storage and desktop groups");
-#elif defined(Q_OS_WIN)
-    require(
-        sectionCount == 59,
-        "Windows includes the context menu shortcut category with capture and recording groups");
-#else
-    require(sectionCount == 58,
-            "catalog includes capture and recording groups with merged storage and desktop groups");
-#endif
     // Verify platform membership directly; shared features have their own binding and metadata
     // assertions, so adding one must not require maintaining an unrelated catalog-wide total.
     const QSet<QString> windowsOnlyItems{
@@ -1196,7 +1231,8 @@ void builtInCatalogIsCompleteAndValid() {
                                             QStringLiteral("translation-settings"),
                                             QStringLiteral("translation.original-image")});
     require(translation != nullptr &&
-                translation->title.translated() == QStringLiteral("Original image translation") &&
+                translation->title.translated() ==
+                    QStringLiteral("Show translation on the original image by default") &&
                 translation->configurationKey ==
                     QStringLiteral("screenshot_translation/original_image_translation") &&
                 std::get<settings::SettingsSwitchDefinition>(translation->payload).binding ==
@@ -1261,16 +1297,21 @@ void builtInCatalogIsCompleteAndValid() {
     const auto videoQualityPosition =
         std::find_if(recordingItems.cbegin(), recordingItems.cend(),
                      [&](const auto& item) { return item.id == videoQuality->id; });
-    require(std::distance(videoQualityPosition, recordingItems.cend()) >= 3 &&
-                std::next(videoQualityPosition)->configurationKey ==
-                    QStringLiteral("screen_recording/audio_quality") &&
-                std::next(videoQualityPosition, 2)->configurationKey ==
-                    QStringLiteral("screen_recording/separate_audio_tracks") &&
-                storage::ConfigurationSchema::defaultValue(
-                    std::next(videoQualityPosition)->configurationKey)
-                        .toString() == QStringLiteral("high"),
-            "recording settings place audio quality and track layout after video quality and "
-            "default to High");
+    require(
+        std::distance(videoQualityPosition, recordingItems.cend()) >= 4 &&
+            std::next(videoQualityPosition)->configurationKey ==
+                QStringLiteral("screen_recording/mouse_effects_frame_rate") &&
+            std::get<settings::SettingsIntegerDefinition>(std::next(videoQualityPosition)->payload)
+                    .binding ==
+                settings::SettingsIntegerBinding::ScreenRecordingMouseEffectsFrameRate &&
+            std::next(videoQualityPosition, 2)->configurationKey ==
+                QStringLiteral("screen_recording/audio_quality") &&
+            std::next(videoQualityPosition, 3)->configurationKey ==
+                QStringLiteral("screen_recording/separate_audio_tracks") &&
+            storage::ConfigurationSchema::defaultValue(
+                std::next(videoQualityPosition, 2)->configurationKey)
+                    .toString() == QStringLiteral("high"),
+        "recording settings place the mouse effects input between video and audio quality");
     const auto& encodingPresetOptions =
         std::get<settings::SettingsSelectDefinition>(encodingPreset->payload).options;
     require(encodingPresetOptions.size() == 5 &&
@@ -1481,45 +1522,7 @@ void builtInCatalogIsCompleteAndValid() {
                 tiffFormat->label.translated() == QStringLiteral("TIFF"),
             "automatic image output must offer the canonical TIFF format");
 
-    const auto& taskSection = storagePage->sections.at(1);
-    qsizetype visibleRows = 0;
-    for (const auto& row : storage::exportTaskRows) {
-#ifndef Q_OS_MACOS
-        if (row.trigger == storage::ExportTrigger::ScreenshotAirDrop ||
-            row.trigger == storage::ExportTrigger::PinnedAirDrop)
-            continue;
-#endif
-        const auto& item = taskSection.items.at(visibleRows++);
-        const auto& multi = std::get<settings::SettingsMultiSelectDefinition>(item.payload);
-        QStringList ids;
-        for (const auto& option : multi.options)
-            ids << option.value.toString();
-        QStringList expectedIds;
-        for (const auto& option : storage::exportTaskOptions(row.trigger))
-            expectedIds.append(option.id.toString());
-        if (row.trigger == storage::ExportTrigger::ScreenshotCopy) {
-            const QStringList types{
-                QStringLiteral("Normal"), QStringLiteral("Scrolling screenshot"),
-                QStringLiteral("Focused window"), QStringLiteral("Current monitor")};
-            QStringList labels;
-            for (const auto& option : multi.options)
-                labels.append(option.label.translated());
-            QStringList expected;
-            for (const auto& action : {QStringLiteral("Auto-save"), QStringLiteral("Pin to screen"),
-                                       QStringLiteral("Upload to cloud")}) {
-                expected.append(action);
-                for (const auto& type : types)
-                    expected.append(QStringLiteral("%1 (%2)").arg(action, type));
-            }
-            require(labels == expected, "copy task labels identify all four types in action order");
-        }
-        require(item.configurationKey == row.key &&
-                    multi.binding == settings::exportTaskBinding(row.trigger) && ids == expectedIds,
-                "each action exposes its own ordered task selection");
-    }
-    require(visibleRows == taskSection.items.size() &&
-                taskSection.reset == settings::SettingsSectionReset::ExportTasks,
-            "the export tasks section has its own reset");
+    exportTasksCatalog(storagePage->sections.at(1));
 
     const auto* configurationSection =
         catalog.section(QStringLiteral("files-history"), QStringLiteral("storage-status"));
@@ -1649,10 +1652,12 @@ void builtInCatalogIsCompleteAndValid() {
                 modelType->configurationKey == QStringLiteral("text_recognition/model_type") &&
                 modelTypeSelect != nullptr &&
                 modelTypeSelect->binding == settings::SettingsSelectBinding::OcrModelType &&
-                modelTypeSelect->options.size() == 3 &&
+                modelTypeSelect->options.size() == 5 &&
                 modelTypeSelect->options.at(0).value == QStringLiteral("extra_small") &&
                 modelTypeSelect->options.at(1).value == QStringLiteral("small") &&
-                modelTypeSelect->options.at(2).value == QStringLiteral("medium"),
+                modelTypeSelect->options.at(2).value == QStringLiteral("medium") &&
+                modelTypeSelect->options.at(3).value == QStringLiteral("russian_v5") &&
+                modelTypeSelect->options.at(4).value == QStringLiteral("korean_v5"),
             "System settings must expose the ordered OCR model and processing controls");
     require(
         textDetectionProcessing != nullptr &&
@@ -1689,7 +1694,8 @@ void builtInCatalogIsCompleteAndValid() {
                               QStringLiteral("system.mcp-status")}) == nullptr,
             "MCP controls must live together below Core, outside General");
     const QStringList modelLabels{QStringLiteral("Ultra small V6"), QStringLiteral("Small V6"),
-                                  QStringLiteral("Medium V6")};
+                                  QStringLiteral("Medium V6"), QStringLiteral("Russian V5"),
+                                  QStringLiteral("Korean V5")};
     for (qsizetype index = 0; index < modelLabels.size(); ++index) {
         require(modelTypeSelect->options.at(index).label.translated() == modelLabels.at(index),
                 "OCR model labels must distinguish model generation and size");
@@ -2565,6 +2571,32 @@ void globalShortcutActionsHaveStableContracts() {
                 shortcutsPage->description.translated() == QStringLiteral("Global shortcuts page"),
             "global shortcuts must expose the renamed page and description");
 
+    const auto& sections = shortcutsPage->sections;
+    const auto other = std::find_if(sections.cbegin(), sections.cend(),
+                                    [](const auto& section) { return section.id == u"other"; });
+    require(other != sections.cend() && std::next(other) != sections.cend(),
+            "Other is followed by a settings section");
+    const auto& silent = *std::next(other);
+    require(
+        silent.id == u"silent-execution" && silent.title.translated() == u"Silent execution" &&
+            silent.reset == settings::SettingsSectionReset::SilentExecution &&
+            silent.items.size() == 3,
+        "the silent execution section sits directly below Other with three resettable settings");
+    const auto* scenarios =
+        std::get_if<settings::SettingsMultiSelectDefinition>(&silent.items[0].payload);
+    const auto* minimalMode =
+        std::get_if<settings::SettingsSwitchDefinition>(&silent.items[1].payload);
+    const auto* exclusions =
+        std::get_if<settings::SettingsMultiSelectDefinition>(&silent.items[2].payload);
+    require(scenarios && scenarios->options.size() == 3 &&
+                scenarios->placeholder.translated() == u"Select scenarios" && exclusions &&
+                exclusions->options.size() == 4,
+            "scenario and exclusion selectors support independent choices");
+    require(minimalMode &&
+                minimalMode->binding ==
+                    settings::SettingsSwitchBinding::SilentExecutionMinimalMode &&
+                silent.items[1].title.translated() == u"Minimal mode",
+            "the silent execution switch is labeled Minimal mode");
     struct ShortcutExpectation {
         Action action;
         const char* sectionId;
@@ -3407,7 +3439,8 @@ void searchIndexIsGeneratedAndRanked() {
                             }),
                 "search finds the pinned mouse action by name");
     }
-    const auto translation = index.search(QStringLiteral("original image translation"));
+    const auto translation =
+        index.search(QStringLiteral("Show translation on the original image by default"));
     require(!translation.isEmpty() && translation.constFirst().location.itemId ==
                                           QStringLiteral("translation.original-image"),
             "search should navigate directly to the original image translation toggle");
@@ -4279,6 +4312,14 @@ void captureApiCatalog() {
 
 int main(int argc, char** argv) {
     QCoreApplication application(argc, argv);
+    if (application.arguments().contains(QStringLiteral("--export-tasks-only"))) {
+        const auto& catalog = settings::builtInSettingsRegistry().catalog();
+        const auto* section =
+            catalog.section(QStringLiteral("files-history"), QStringLiteral("export-tasks"));
+        require(section, "the settings catalog exposes the Export tasks section");
+        exportTasksCatalog(*section);
+        return 0;
+    }
     if (application.arguments().contains(QStringLiteral("--capture-api-only"))) {
         captureApiCatalog();
         return 0;

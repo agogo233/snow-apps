@@ -67,8 +67,8 @@
             <translation>添加模板</translation>
         </message>
         <message>
-            <source>Adjust filter intensity</source>
-            <translation>调整滤镜强度</translation>
+            <source>Adjust mosaic intensity</source>
+            <translation>调整马赛克强度</translation>
         </message>
         <message>
             <source>Adjust opacity</source>
@@ -203,8 +203,8 @@
             <translation>艺术家</translation>
         </message>
         <message>
-            <source>Auto filter</source>
-            <translation>自动滤镜</translation>
+            <source>Auto mosaic</source>
+            <translation>自动马赛克</translation>
         </message>
         <message>
             <source>Auto-scroll</source>
@@ -267,18 +267,6 @@
             <translation>画笔橡皮擦宽度 %1（%2 像素）</translation>
         </message>
         <message>
-            <source>Brush filter</source>
-            <translation>画笔滤镜</translation>
-        </message>
-        <message>
-            <source>Brush filter width</source>
-            <translation>画笔滤镜宽度</translation>
-        </message>
-        <message>
-            <source>Brush filter width %1 (%2px)</source>
-            <translation>画笔滤镜宽度 %1（%2 像素）</translation>
-        </message>
-        <message>
             <source>Brush highlight</source>
             <translation>画笔高亮</translation>
         </message>
@@ -299,6 +287,18 @@
             <translation>画笔高亮宽度 %1（%2 像素）</translation>
         </message>
         <message>
+            <source>Brush mosaic</source>
+            <translation>画笔马赛克</translation>
+        </message>
+        <message>
+            <source>Brush mosaic width</source>
+            <translation>画笔马赛克宽度</translation>
+        </message>
+        <message>
+            <source>Brush mosaic width %1 (%2px)</source>
+            <translation>画笔马赛克宽度 %1（%2 像素）</translation>
+        </message>
+        <message>
             <source>Cancel</source>
             <translation>取消</translation>
         </message>
@@ -307,8 +307,8 @@
             <translation>取消截图</translation>
         </message>
         <message>
-            <source>Capture UI during scrolling screenshots</source>
-            <translation>滚动截图时捕获界面</translation>
+            <source>Capture interface</source>
+            <translation>捕获界面</translation>
         </message>
         <message>
             <source>Cartoonist</source>
@@ -655,18 +655,6 @@
             <translation>填充区域</translation>
         </message>
         <message>
-            <source>Filter</source>
-            <translation>滤镜</translation>
-        </message>
-        <message>
-            <source>Filter intensity</source>
-            <translation>滤镜强度</translation>
-        </message>
-        <message>
-            <source>Filter type</source>
-            <translation>滤镜类型</translation>
-        </message>
-        <message>
             <source>Follow mouse</source>
             <translation>跟随鼠标</translation>
         </message>
@@ -795,6 +783,10 @@
             <translation>键盘大小</translation>
         </message>
         <message>
+            <source>Korean</source>
+            <translation>韩语</translation>
+        </message>
+        <message>
             <source>LaTeX formula recognition</source>
             <translation>LaTeX 公式识别</translation>
         </message>
@@ -895,6 +887,14 @@
             <translation>马赛克</translation>
         </message>
         <message>
+            <source>Mosaic intensity</source>
+            <translation>马赛克强度</translation>
+        </message>
+        <message>
+            <source>Mosaic type</source>
+            <translation>马赛克类型</translation>
+        </message>
+        <message>
             <source>Mouse click color</source>
             <translation>鼠标点击颜色</translation>
         </message>
@@ -945,6 +945,18 @@
         <message>
             <source>Move selection vertically (press and hold to drag)</source>
             <translation>垂直移动选区（按住并拖动）</translation>
+        </message>
+        <message>
+            <source>Multilingual</source>
+            <translation>多语言</translation>
+        </message>
+        <message>
+            <source>Multilingual (Accurate)</source>
+            <translation>多语言（精准）</translation>
+        </message>
+        <message>
+            <source>Multilingual (Fast)</source>
+            <translation>多语言（快速）</translation>
         </message>
         <message>
             <source>No fill</source>
@@ -1079,6 +1091,10 @@
             <translation>识别模型</translation>
         </message>
         <message>
+            <source>Recognition: %1</source>
+            <translation>识别：%1</translation>
+        </message>
+        <message>
             <source>Record microphone</source>
             <translation>录制麦克风</translation>
         </message>
@@ -1123,12 +1139,12 @@
             <translation>矩形橡皮擦</translation>
         </message>
         <message>
-            <source>Rectangle filter</source>
-            <translation>矩形滤镜</translation>
-        </message>
-        <message>
             <source>Rectangle highlight</source>
             <translation>矩形高亮</translation>
+        </message>
+        <message>
+            <source>Rectangle mosaic</source>
+            <translation>矩形马赛克</translation>
         </message>
         <message>
             <source>Rectangle region</source>
@@ -1167,6 +1183,10 @@
             <translation>罗马数字</translation>
         </message>
         <message>
+            <source>Russian</source>
+            <translation>俄语</translation>
+        </message>
+        <message>
             <source>Save as file</source>
             <translation>保存为文件</translation>
         </message>
@@ -1181,10 +1201,6 @@
         <message>
             <source>Scrolling screenshot</source>
             <translation>滚动截图</translation>
-        </message>
-        <message>
-            <source>Scrolling screenshot settings</source>
-            <translation>滚动截图设置</translation>
         </message>
         <message>
             <source>Select elements</source>
@@ -1619,10 +1635,6 @@
             <translation>裁剪视频</translation>
         </message>
         <message>
-            <source>Unable to save scrolling screenshot settings</source>
-            <translation>无法保存滚动截图设置</translation>
-        </message>
-        <message>
             <source>Undo</source>
             <translation>撤销</translation>
         </message>
@@ -1691,6 +1703,10 @@
             <translation>摄像头大小</translation>
         </message>
         <message>
+            <source>When enabled, scrolling screenshots may include the screenshot toolbar and the scrolling screenshot thumbnail preview</source>
+            <translation>启用后，滚动截图可能会捕获截图工具栏和滚动截图的缩略图预览</translation>
+        </message>
+        <message>
             <source>Yellow</source>
             <translation>黄色</translation>
         </message>
@@ -1742,6 +1758,21 @@
         <message>
             <source>μm</source>
             <translation>μm</translation>
+        </message>
+    </context>
+    <context>
+        <name>SerialNumberToolbar</name>
+        <message>
+            <source>Create text</source>
+            <translation>创建文本</translation>
+        </message>
+        <message>
+            <source>Decrease sequence number</source>
+            <translation>减小序号</translation>
+        </message>
+        <message>
+            <source>Increase sequence number</source>
+            <translation>增大序号</translation>
         </message>
     </context>
     <context>

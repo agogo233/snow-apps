@@ -4,7 +4,9 @@
 #include <QByteArray>
 #include <QMainWindow>
 #include <QStringList>
+#include <optional>
 
+#include "snow_shot/app/edition.h"
 #include "snow_shot/presentation/globalshortcuttypes.h"
 #include "snow_shot/presentation/globalmousetypes.h"
 #include "snow_shot/presentation/historybatchexportrequest.h"
@@ -50,6 +52,12 @@ class MainWindow : public QMainWindow {
     void trackHistoryBatchExport(QObject& session);
     void openTranslationPage();
     void showTranslation(const QString& text);
+#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
+    [[nodiscard]] std::optional<QString> selectedTextBeforeTranslation() const;
+    void beginSelectedTextTranslation();
+    void finishSelectedTextTranslation(const QString& text);
+    void cancelSelectedTextTranslation();
+#endif
 
   signals:
     void aboutToShowAndActivate();
@@ -58,7 +66,8 @@ class MainWindow : public QMainWindow {
     void
     globalMouseDragRequested(snow_shot::presentation::settings::SettingsGlobalMouseAction action);
     void screenshotHistoryEditRequested(const QString& recordId);
-    void imageDragRequested(QObject* gesture, const QImage& image);
+    void imageDragRequested(QObject* gesture,
+                            const snow_shot::presentation::HistoryExportEntries& entries);
     void
     historyBatchExportRequested(const snow_shot::presentation::HistoryBatchExportRequest& request);
     void screenshotHistoryPinRequested(const QString& recordId);
@@ -85,6 +94,7 @@ class MainWindow : public QMainWindow {
 
   private:
     void buildUi();
+    void showEmptyTranslationWarning();
     void applyTheme(const snow_shot::presentation::styles::ThemeColorScheme& scheme);
     void syncSkinBackground();
     void applySkinAppearance();

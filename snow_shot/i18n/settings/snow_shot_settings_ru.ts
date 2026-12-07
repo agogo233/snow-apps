@@ -900,10 +900,6 @@
             <translation>Ластик</translation>
         </message>
         <message>
-            <source>Filter</source>
-            <translation>Фильтр</translation>
-        </message>
-        <message>
             <source>Hidden annotation toolbar tools</source>
             <translation>Скрытые инструменты панели разметок</translation>
         </message>
@@ -922,6 +918,10 @@
         <message>
             <source>Magnifier</source>
             <translation>Лупа</translation>
+        </message>
+        <message>
+            <source>Mosaic</source>
+            <translation>Мозаика</translation>
         </message>
         <message>
             <source>No hidden tools</source>
@@ -1994,6 +1994,10 @@
             <translation>Горячие клавиши приложения</translation>
         </message>
         <message>
+            <source>Applies to</source>
+            <translation>Применять в сценариях</translation>
+        </message>
+        <message>
             <source>Applies to all three skins. Overlay fills each surface and crops the edges. Contain shows the whole image</source>
             <translation>Применяется ко всем трём оформлениям. «Заполнить» заполняет каждую поверхность и обрезает края, «Вписать» показывает изображение целиком.</translation>
         </message>
@@ -2222,12 +2226,12 @@
             <translation>Кисть</translation>
         </message>
         <message>
-            <source>Brush filter</source>
-            <translation>Фильтр кисти</translation>
-        </message>
-        <message>
             <source>Brush highlight</source>
             <translation>Подсветка кистью</translation>
+        </message>
+        <message>
+            <source>Brush mosaic</source>
+            <translation>Мозаика кистью</translation>
         </message>
         <message>
             <source>Cancel</source>
@@ -2312,6 +2316,10 @@
         <message>
             <source>Child elements</source>
             <translation>Дочерние элементы</translation>
+        </message>
+        <message>
+            <source>Choose actions that use their usual screenshot workflow</source>
+            <translation>Выберите действия, для которых сохраняется обычный порядок работы со снимком</translation>
         </message>
         <message>
             <source>Choose an image for Snow Shot's custom tray menu. Native system menus keep their system appearance. Clear the path to remove this skin</source>
@@ -2482,6 +2490,10 @@
             <translation>Выберите, когда распознанный текст можно выделять на закреплённых скриншотах</translation>
         </message>
         <message>
+            <source>Choose when to close the screenshot interface and run the action in the background</source>
+            <translation>Выберите, когда закрывать интерфейс снимка и выполнять действие в фоновом режиме</translation>
+        </message>
+        <message>
             <source>Choose when to play the shutter sound</source>
             <translation>Выберите, когда воспроизводить звук затвора</translation>
         </message>
@@ -2552,6 +2564,10 @@
         <message>
             <source>Clipboard content</source>
             <translation>Содержимое буфера обмена</translation>
+        </message>
+        <message>
+            <source>Close</source>
+            <translation>Закрыть</translation>
         </message>
         <message>
             <source>Close all windows</source>
@@ -2994,10 +3010,6 @@
             <translation>Показывать исходное изображение рядом с результатами распознавания и перевода</translation>
         </message>
         <message>
-            <source>Display translated text in the original image</source>
-            <translation>Показывать переведённый текст на исходном изображении</translation>
-        </message>
-        <message>
             <source>Distance annotation</source>
             <translation>Измерение расстояния</translation>
         </message>
@@ -3130,6 +3142,10 @@
             <translation>Ластик</translation>
         </message>
         <message>
+            <source>Excluded actions</source>
+            <translation>Исключённые действия</translation>
+        </message>
+        <message>
             <source>Execution order</source>
             <translation>Порядок выполнения</translation>
         </message>
@@ -3196,10 +3212,6 @@
         <message>
             <source>Fill style</source>
             <translation>Стиль заливки</translation>
-        </message>
-        <message>
-            <source>Filter</source>
-            <translation>Фильтр</translation>
         </message>
         <message>
             <source>Fix bottom-left corner</source>
@@ -3388,6 +3400,10 @@
         <message>
             <source>Hide other windows</source>
             <translation>Скрыть другие окна</translation>
+        </message>
+        <message>
+            <source>Hide the selection mask, area type hint, and shortcut hints when a silent action is known at the start</source>
+            <translation>Скрывать маску выделения, подсказку типа области и подсказки горячих клавиш, если в начале съёмки уже известно, что действие будет выполнено в фоновом режиме</translation>
         </message>
         <message>
             <source>Hide the toolbar near the left or right screen edge. Hover over the edge control to show it again</source>
@@ -3626,6 +3642,10 @@
             <translation>Сочетания клавиш, используемые в инструментах Snow Shot</translation>
         </message>
         <message>
+            <source>Korean V5</source>
+            <translation>Корейский V5</translation>
+        </message>
+        <message>
             <source>Landscape A4</source>
             <translation>A4, альбомная</translation>
         </message>
@@ -3818,6 +3838,10 @@
             <translation>Действие средней кнопкой мыши</translation>
         </message>
         <message>
+            <source>Minimal mode</source>
+            <translation>Минималистичный режим</translation>
+        </message>
+        <message>
             <source>Minimum confidence required to switch to the secondary target language</source>
             <translation>Минимальная достоверность для переключения на дополнительный целевой язык</translation>
         </message>
@@ -3838,12 +3862,20 @@
             <translation>Цвет центральной направляющей монитора</translation>
         </message>
         <message>
+            <source>Mosaic</source>
+            <translation>Мозаика</translation>
+        </message>
+        <message>
             <source>Mouse actions for the current selection or smart selection preview</source>
             <translation>Действия мыши для текущей области или предпросмотра умного выделения</translation>
         </message>
         <message>
             <source>Mouse combinations for screenshot actions</source>
             <translation>Сочетания кнопок мыши для действий со скриншотами</translation>
+        </message>
+        <message>
+            <source>Mouse effects frame rate</source>
+            <translation>Частота кадров эффектов мыши</translation>
         </message>
         <message>
             <source>Mouse gestures for screenshots and pinned windows</source>
@@ -4026,6 +4058,10 @@
             <translation>Открыть страницу управления закреплёнными окнами в главном окне</translation>
         </message>
         <message>
+            <source>Open the plain-text editor first when this setting is off</source>
+            <translation>Если этот параметр выключен, сначала открывается текстовый редактор</translation>
+        </message>
+        <message>
             <source>Open the screenshot history page in the main window</source>
             <translation>Открыть историю скриншотов в главном окне</translation>
         </message>
@@ -4044,10 +4080,6 @@
         <message>
             <source>Original</source>
             <translation>Оригинал</translation>
-        </message>
-        <message>
-            <source>Original image translation</source>
-            <translation>Перевод исходного изображения</translation>
         </message>
         <message>
             <source>Other</source>
@@ -4414,12 +4446,12 @@
             <translation>Панель инструментов записи экрана</translation>
         </message>
         <message>
-            <source>Rectangle filter</source>
-            <translation>Фильтр-прямоугольник</translation>
-        </message>
-        <message>
             <source>Rectangle highlight</source>
             <translation>Прямоугольная подсветка</translation>
+        </message>
+        <message>
+            <source>Rectangle mosaic</source>
+            <translation>Прямоугольная мозаика</translation>
         </message>
         <message>
             <source>Redo</source>
@@ -4598,6 +4630,10 @@
             <translation>Выполнять после загрузки скриншота</translation>
         </message>
         <message>
+            <source>Run screenshot actions in the background</source>
+            <translation>Выполнение действий со снимком в фоновом режиме</translation>
+        </message>
+        <message>
             <source>Runs after a successful manual cloud upload</source>
             <translation>Выполняется после успешной ручной загрузки в облако</translation>
         </message>
@@ -4616,6 +4652,10 @@
         <message>
             <source>Runs when AirDrop confirms sharing</source>
             <translation>Выполняется, когда AirDrop подтверждает отправку</translation>
+        </message>
+        <message>
+            <source>Russian V5</source>
+            <translation>Русский V5</translation>
         </message>
         <message>
             <source>Save as file</source>
@@ -4922,6 +4962,10 @@
             <translation>Настроить шаг изменения непрозрачности закреплённого окна при Ctrl+колесе мыши</translation>
         </message>
         <message>
+            <source>Set how often mouse positions are sampled for effects such as trails. Sampling runs at least as fast as video</source>
+            <translation>Задайте частоту замера положения указателя для эффектов, например следа. Она будет не ниже частоты кадров видео</translation>
+        </message>
+        <message>
             <source>Set quality for image files saved outside the Snow Shot dialog</source>
             <translation>Задать качество для файлов изображений, сохраняемых вне диалога Snow Shot</translation>
         </message>
@@ -5190,12 +5234,20 @@
             <translation>Показывать панель инструментов</translation>
         </message>
         <message>
+            <source>Show translation on the original image by default</source>
+            <translation>По умолчанию показывать перевод на исходном изображении</translation>
+        </message>
+        <message>
             <source>Show window buttons</source>
             <translation>Показывать кнопки окна</translation>
         </message>
         <message>
             <source>Shutter sound notification</source>
             <translation>Уведомление со звуком затвора</translation>
+        </message>
+        <message>
+            <source>Silent execution</source>
+            <translation>Фоновое выполнение</translation>
         </message>
         <message>
             <source>Skin blur level</source>
@@ -5880,6 +5932,10 @@
         <message>
             <source>Zip archives (*.zip);;All files (*.*)</source>
             <translation>Архивы Zip (*.zip);;Все файлы (*.*)</translation>
+        </message>
+        <message>
+            <source>fps</source>
+            <translation>кадр/с</translation>
         </message>
         <message>
             <source>px</source>

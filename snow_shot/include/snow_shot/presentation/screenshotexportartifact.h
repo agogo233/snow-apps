@@ -114,6 +114,8 @@ class ScreenshotExportSource final {
     // once on that same thread; receiver destruction may retire its callback. Freeze mutable
     // UI state before construction; the loader must not hand live widgets to a worker.
     using ImageLoader = std::function<bool(QObject*, std::function<void(QImage)>)>;
+    using ImageResultLoader =
+        std::function<bool(QObject*, std::function<void(ScreenshotExportImageResult)>)>;
     // These synchronous callbacks run on export workers. Captured sources/row readers must
     // own their immutable inputs and remain valid until execution actually retires, including
     // after cancellation. They must not access GUI objects or artifact/cache request APIs.
@@ -147,6 +149,11 @@ class ScreenshotExportSource final {
                       std::optional<ScreenshotClipboardPlacement> placement = {},
                       std::optional<ScreenshotClipboardAppearance> appearance = {});
     [[nodiscard]] static ScreenshotExportSource
+    fromDeferredImageResult(ImageResultLoader loader, ImagePreparation preparation,
+                            std::function<qint64(QSize)> workingBytes,
+                            std::optional<ScreenshotClipboardPlacement> placement = {},
+                            std::optional<ScreenshotClipboardAppearance> appearance = {});
+    [[nodiscard]] static ScreenshotExportSource
     fromProducer(ImageProducer producer, RowSourceFactory rowSourceFactory = {},
                  std::optional<ScreenshotClipboardPlacement> placement = {},
                  std::optional<ScreenshotClipboardAppearance> appearance = {});
@@ -170,7 +177,7 @@ class ScreenshotExportSource final {
     [[nodiscard]] bool isValid() const;
 
   private:
-    ImageLoader m_imageLoader;
+    ImageResultLoader m_imageLoader;
     ImageProducer m_imageProducer;
     ImagePreparation m_loadedImagePreparation;
     std::function<qint64(QSize)> m_loadedImageWorkingBytes;
@@ -276,13 +283,12 @@ class ScreenshotExportArtifact final : public QObject {
                                          ScreenshotPdfOptions pdf = {},
                                          std::shared_ptr<void> keepAlive = {},
                                          bool retainFile = false);
-    [[nodiscard]] bool requestAutomaticSave(QObject* receiver, QStringList directories,
-                                            ScreenshotImageFileFormat format,
-                                            QString filenameFormat,
-                                            ScreenshotImageEncodingOptions encoding,
-                                            ScreenshotExportCoordinator::Completion callback,
-                                            ScreenshotPdfOptions pdf = {},
-                                            QDateTime requestedAt = {}, bool retainFile = false);
+    // For successive saves with the same naming inputs, pass the previous result's next suffix.
+    [[nodiscard]] bool requestAutomaticSave(
+        QObject* receiver, QStringList directories, ScreenshotImageFileFormat format,
+        QString filenameFormat, ScreenshotImageEncodingOptions encoding,
+        ScreenshotExportCoordinator::Completion callback, ScreenshotPdfOptions pdf = {},
+        QDateTime requestedAt = {}, bool retainFile = false, quint64 firstSuffix = 0);
     // Capture the configured path without filesystem access; resolve existing-directory
     // preference and platform fallbacks on the export worker when saving.
     [[nodiscard]] bool requestAutomaticSaveToConfiguredDirectory(
@@ -321,14 +327,14 @@ class ScreenshotExportArtifact final : public QObject {
                                        ScreenshotExportCoordinator::Completion callback,
                                        ScreenshotPdfOptions pdf, QDateTime requestedAt,
                                        ScreenshotExportCoordinator::Priority priority,
-                                       bool retainFile = false);
+                                       bool retainFile = false, quint64 firstSuffix = 0);
     // Freeze naming context before asynchronous preparation; all sources use the same writer.
     [[nodiscard]] FileSourceCallback
     makeFileSaveCallback(QObject* receiver, FileSaveDestination destination,
                          ScreenshotImageFileFormat format, QString filenameFormat,
                          ScreenshotExportCoordinator::Completion callback, ScreenshotPdfOptions pdf,
                          QDateTime requestedAt, ScreenshotExportCoordinator::Priority priority,
-                         bool retainFile = false);
+                         bool retainFile = false, quint64 firstSuffix = 0);
     struct Impl;
     std::unique_ptr<Impl> m_impl;
     void assertOwnerThread() const;

@@ -1956,9 +1956,9 @@ QVector<SettingsOptionDefinition> drawingSelectableToolOptions() {
         {QStringLiteral("magnifier"),
          settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Magnifier"))},
         {QStringLiteral("rectangle-filter"),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Rectangle filter"))},
+         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Rectangle mosaic"))},
         {QStringLiteral("pen-filter"),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Brush filter"))},
+         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Brush mosaic"))},
         {QStringLiteral("text"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Text"))},
         {QStringLiteral("serial-number"),
          settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Sequence number"))},
@@ -2283,8 +2283,9 @@ SettingsItemDefinition pinIgnoredExportImageProcessingItem() {
 SettingsItemDefinition originalImageTranslationItem() {
     return switchItem(
         QStringLiteral("translation.original-image"),
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Original image translation"),
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Display translated text in the original image"),
+        QT_TRANSLATE_NOOP("SettingsCatalog", "Show translation on the original image by default"),
+        QT_TRANSLATE_NOOP("SettingsCatalog",
+                          "Open the plain-text editor first when this setting is off"),
         QStringLiteral("screenshot_translation/original_image_translation"),
         SettingsSwitchBinding::OriginalImageTranslation);
 }
@@ -2442,6 +2443,15 @@ QVector<SettingsItemDefinition> screenRecordingVideoItems() {
          QStringLiteral("screen_recording/video_quality"),
          SettingsSliderDefinition{SettingsSliderBinding::ScreenRecordingVideoQuality,
                                   settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "%"))}},
+        {QStringLiteral("screen-recording.mouse-effects-frame-rate"),
+         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Mouse effects frame rate")),
+         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog",
+                                        "Set how often mouse positions are sampled for effects "
+                                        "such as trails. Sampling runs at least as fast as video")),
+         {},
+         QStringLiteral("screen_recording/mouse_effects_frame_rate"),
+         SettingsIntegerDefinition{SettingsIntegerBinding::ScreenRecordingMouseEffectsFrameRate,
+                                   settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "fps"))}},
         fixedSelectItem(
             QStringLiteral("screen-recording.audio-quality"),
             QT_TRANSLATE_NOOP("SettingsCatalog", "Audio quality"),
@@ -2610,6 +2620,64 @@ SettingsItemDefinition fullscreenWindowFilterItem() {
           settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "All windows"))},
          {QStringLiteral("game_windows"),
           settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Game windows"))}});
+}
+
+SettingsItemDefinition silentExecutionScenariosItem() {
+    SettingsMultiSelectDefinition options;
+    options.fitPopupToContents = true;
+    options.binding = SettingsMultiSelectBinding::SilentExecutionScenarios;
+    options.placeholder = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Select scenarios"));
+    options.options = {
+        {QStringLiteral("global_shortcuts"),
+         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Global shortcuts"))},
+        {QStringLiteral("global_mouse"),
+         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Global mouse"))},
+        {QStringLiteral("auto_execute_after_text_recognition"),
+         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Auto execute after text recognition"))},
+    };
+    return {
+        QStringLiteral("silent-execution.applies-to"),
+        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Applies to")),
+        settingsText(QT_TRANSLATE_NOOP(
+            "SettingsCatalog",
+            "Choose when to close the screenshot interface and run the action in the background")),
+        {},
+        QStringLiteral("silent_execution/applies_to"),
+        std::move(options)};
+}
+
+SettingsItemDefinition silentExecutionMinimalModeItem() {
+    return switchItem(QStringLiteral("silent-execution.minimal-mode"),
+                      QT_TRANSLATE_NOOP("SettingsCatalog", "Minimal mode"),
+                      QT_TRANSLATE_NOOP("SettingsCatalog",
+                                        "Hide the selection mask, area type hint, and shortcut "
+                                        "hints when a silent action is known at the start"),
+                      QStringLiteral("silent_execution/minimal_mode"),
+                      SettingsSwitchBinding::SilentExecutionMinimalMode);
+}
+
+SettingsItemDefinition silentExecutionExclusionsItem() {
+    SettingsMultiSelectDefinition options;
+    options.fitPopupToContents = true;
+    options.binding = SettingsMultiSelectBinding::SilentExecutionExcludedActions;
+    options.placeholder = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Select actions"));
+    options.options = {
+        {QStringLiteral("copy_to_clipboard"),
+         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Copy to clipboard"))},
+        {QStringLiteral("pin_to_screen"),
+         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Pin to screen"))},
+        {QStringLiteral("text_recognition_copy"),
+         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Copy after text recognition"))},
+        {QStringLiteral("quick_save"),
+         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Quick save"))},
+    };
+    return {QStringLiteral("silent-execution.excluded-actions"),
+            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Excluded actions")),
+            settingsText(QT_TRANSLATE_NOOP(
+                "SettingsCatalog", "Choose actions that use their usual screenshot workflow")),
+            {},
+            QStringLiteral("silent_execution/excluded_actions"),
+            std::move(options)};
 }
 
 SettingsItemDefinition fullscreenDisableScopeItem() {
@@ -2997,7 +3065,7 @@ QVector<SettingsItemDefinition> drawingShortcutItems() {
                           QT_TRANSLATE_NOOP("SettingsCatalog", "Sequence number"),
                           []() { return custom_outlined_icons::ToolSerialNumber(); }),
         localShortcutItem(SettingsLocalShortcutScope::Drawing, QStringLiteral("filter"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Filter"),
+                          QT_TRANSLATE_NOOP("SettingsCatalog", "Mosaic"),
                           []() { return custom_outlined_icons::ToolFilter(); }),
         localShortcutItem(SettingsLocalShortcutScope::Drawing, QStringLiteral("eraser"),
                           QT_TRANSLATE_NOOP("SettingsCatalog", "Eraser"),
@@ -3265,6 +3333,10 @@ SettingsItemDefinition ocrModelTypeItem() {
          settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Ultra small V6"))},
         {QStringLiteral("small"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Small V6"))},
         {QStringLiteral("medium"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Medium V6"))},
+        {QStringLiteral("russian_v5"),
+         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Russian V5"))},
+        {QStringLiteral("korean_v5"),
+         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Korean V5"))},
     };
     payload.binding = SettingsSelectBinding::OcrModelType;
     return {
@@ -4213,6 +4285,12 @@ constexpr CatalogItemFactory catalogPageGlobalHotkeysSectionOtherItems[] = {
     {toggleDisableOnFocusedFullscreenWindowItem},
 };
 
+constexpr CatalogItemFactory silentExecutionItems[] = {
+    {silentExecutionScenariosItem},
+    {silentExecutionMinimalModeItem},
+    {silentExecutionExclusionsItem},
+};
+
 constexpr CatalogItemFactory catalogPageGlobalHotkeysSectionGlobalHotkeysItems[] = {
     {fullscreenShortcutSuppressionItem},
     {fullscreenWindowFilterItem},
@@ -4225,7 +4303,7 @@ constexpr CatalogSectionRecord catalogPageGlobalHotkeysSections[] = {
         .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Screenshot")),
         .description =
             settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Screenshot shortcuts and actions")),
-        .reset = SettingsSectionReset ::ScreenshotShortcuts,
+        .reset = SettingsSectionReset::ScreenshotShortcuts,
         .items = catalogPageGlobalHotkeysSectionScreenshotItems,
         .factory = nullptr,
         .layout = SettingsSectionItemLayout::VerticalList,
@@ -4236,7 +4314,7 @@ constexpr CatalogSectionRecord catalogPageGlobalHotkeysSections[] = {
         .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Pin to screen")),
         .description = settingsText(
             QT_TRANSLATE_NOOP("SettingsCatalog", "Pin to screen shortcuts and actions")),
-        .reset = SettingsSectionReset ::GlobalPinToScreenShortcuts,
+        .reset = SettingsSectionReset::GlobalPinToScreenShortcuts,
         .items = catalogPageGlobalHotkeysSectionPinToScreenItems,
         .factory = nullptr,
         .layout = SettingsSectionItemLayout::VerticalList,
@@ -4247,7 +4325,7 @@ constexpr CatalogSectionRecord catalogPageGlobalHotkeysSections[] = {
         .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Screen recording")),
         .description = settingsText(
             QT_TRANSLATE_NOOP("SettingsCatalog", "Screen recording shortcuts and actions")),
-        .reset = SettingsSectionReset ::None,
+        .reset = SettingsSectionReset::None,
         .items = catalogPageGlobalHotkeysSectionScreenRecordingItems,
         .factory = nullptr,
         .layout = SettingsSectionItemLayout::VerticalList,
@@ -4258,8 +4336,19 @@ constexpr CatalogSectionRecord catalogPageGlobalHotkeysSections[] = {
         .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Other")),
         .description = settingsText(
             QT_TRANSLATE_NOOP("SettingsCatalog", "Other application shortcuts and actions")),
-        .reset = SettingsSectionReset ::OtherShortcuts,
+        .reset = SettingsSectionReset::OtherShortcuts,
         .items = catalogPageGlobalHotkeysSectionOtherItems,
+        .factory = nullptr,
+        .layout = SettingsSectionItemLayout::VerticalList,
+        .collapsed = false,
+    },
+    {
+        .id = u"silent-execution",
+        .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Silent execution")),
+        .description = settingsText(
+            QT_TRANSLATE_NOOP("SettingsCatalog", "Run screenshot actions in the background")),
+        .reset = SettingsSectionReset::SilentExecution,
+        .items = silentExecutionItems,
         .factory = nullptr,
         .layout = SettingsSectionItemLayout::VerticalList,
         .collapsed = false,
@@ -4269,7 +4358,7 @@ constexpr CatalogSectionRecord catalogPageGlobalHotkeysSections[] = {
         .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Automatic disabling")),
         .description =
             settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Fullscreen input settings")),
-        .reset = SettingsSectionReset ::GlobalShortcuts,
+        .reset = SettingsSectionReset::GlobalShortcuts,
         .items = catalogPageGlobalHotkeysSectionGlobalHotkeysItems,
         .factory = nullptr,
         .layout = SettingsSectionItemLayout::VerticalList,
@@ -6763,6 +6852,9 @@ QStringList SettingsCatalog::validationErrors() const {
                         expectedKey =
                             QStringLiteral("screenshot/capture_ui_in_scrolling_screenshot");
                         break;
+                    case SettingsSwitchBinding::SilentExecutionMinimalMode:
+                        expectedKey = QStringLiteral("silent_execution/minimal_mode");
+                        break;
                     case SettingsSwitchBinding::ScreenshotPlayShutterSoundOnExport:
                         expectedKey = QStringLiteral("screenshot/play_shutter_sound_on_export");
                         break;
@@ -6937,6 +7029,12 @@ QStringList SettingsCatalog::validationErrors() const {
                             scopedKey = storage::exportTaskScopedKey(*trigger);
                         }
                         break;
+                    case SettingsMultiSelectBinding::SilentExecutionScenarios:
+                        expectedKey = QStringLiteral("silent_execution/applies_to");
+                        break;
+                    case SettingsMultiSelectBinding::SilentExecutionExcludedActions:
+                        expectedKey = QStringLiteral("silent_execution/excluded_actions");
+                        break;
                     case SettingsMultiSelectBinding::ScreenshotShutterSoundNotification:
                         expectedKey = QStringLiteral("screenshot/shutter_sound_notification");
                         break;
@@ -7010,6 +7108,9 @@ QStringList SettingsCatalog::validationErrors() const {
                     case SettingsIntegerBinding::TranslationLanguageDetectionConfidenceThreshold:
                         expectedKey = QStringLiteral(
                             "screenshot_translation/language_detection_confidence_threshold");
+                        break;
+                    case SettingsIntegerBinding::ScreenRecordingMouseEffectsFrameRate:
+                        expectedKey = QStringLiteral("screen_recording/mouse_effects_frame_rate");
                         break;
                     }
                     if (itemDefinition.configurationKey != expectedKey || schemaEntry == nullptr ||

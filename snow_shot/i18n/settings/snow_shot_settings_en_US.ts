@@ -900,10 +900,6 @@
             <translation>Eraser</translation>
         </message>
         <message>
-            <source>Filter</source>
-            <translation>Filter</translation>
-        </message>
-        <message>
             <source>Hidden annotation toolbar tools</source>
             <translation>Hidden annotation toolbar tools</translation>
         </message>
@@ -922,6 +918,10 @@
         <message>
             <source>Magnifier</source>
             <translation>Magnifier</translation>
+        </message>
+        <message>
+            <source>Mosaic</source>
+            <translation>Mosaic</translation>
         </message>
         <message>
             <source>No hidden tools</source>
@@ -1994,6 +1994,10 @@
             <translation>Application shortcuts</translation>
         </message>
         <message>
+            <source>Applies to</source>
+            <translation>Applies to</translation>
+        </message>
+        <message>
             <source>Applies to all three skins. Overlay fills each surface and crops the edges. Contain shows the whole image</source>
             <translation>Applies to all three skins. Overlay fills each surface and crops the edges. Contain shows the whole image</translation>
         </message>
@@ -2222,12 +2226,12 @@
             <translation>Brush</translation>
         </message>
         <message>
-            <source>Brush filter</source>
-            <translation>Brush filter</translation>
-        </message>
-        <message>
             <source>Brush highlight</source>
             <translation>Brush highlight</translation>
+        </message>
+        <message>
+            <source>Brush mosaic</source>
+            <translation>Brush mosaic</translation>
         </message>
         <message>
             <source>Cancel</source>
@@ -2312,6 +2316,10 @@
         <message>
             <source>Child elements</source>
             <translation>Child elements</translation>
+        </message>
+        <message>
+            <source>Choose actions that use their usual screenshot workflow</source>
+            <translation>Choose actions that use their usual screenshot workflow</translation>
         </message>
         <message>
             <source>Choose an image for Snow Shot's custom tray menu. Native system menus keep their system appearance. Clear the path to remove this skin</source>
@@ -2482,6 +2490,10 @@
             <translation>Choose when recognized text can be selected on pinned screenshots</translation>
         </message>
         <message>
+            <source>Choose when to close the screenshot interface and run the action in the background</source>
+            <translation>Choose when to close the screenshot interface and run the action in the background</translation>
+        </message>
+        <message>
             <source>Choose when to play the shutter sound</source>
             <translation>Choose when to play the shutter sound</translation>
         </message>
@@ -2552,6 +2564,10 @@
         <message>
             <source>Clipboard content</source>
             <translation>Clipboard content</translation>
+        </message>
+        <message>
+            <source>Close</source>
+            <translation>Close</translation>
         </message>
         <message>
             <source>Close all windows</source>
@@ -2994,10 +3010,6 @@
             <translation>Display the original image beside recognition and translation results</translation>
         </message>
         <message>
-            <source>Display translated text in the original image</source>
-            <translation>Display translated text in the original image</translation>
-        </message>
-        <message>
             <source>Distance annotation</source>
             <translation>Distance annotation</translation>
         </message>
@@ -3130,6 +3142,10 @@
             <translation>Eraser</translation>
         </message>
         <message>
+            <source>Excluded actions</source>
+            <translation>Excluded actions</translation>
+        </message>
+        <message>
             <source>Execution order</source>
             <translation>Execution order</translation>
         </message>
@@ -3196,10 +3212,6 @@
         <message>
             <source>Fill style</source>
             <translation>Fill style</translation>
-        </message>
-        <message>
-            <source>Filter</source>
-            <translation>Filter</translation>
         </message>
         <message>
             <source>Fix bottom-left corner</source>
@@ -3388,6 +3400,10 @@
         <message>
             <source>Hide other windows</source>
             <translation>Hide other windows</translation>
+        </message>
+        <message>
+            <source>Hide the selection mask, area type hint, and shortcut hints when a silent action is known at the start</source>
+            <translation>Hide the selection mask, area type hint, and shortcut hints when a silent action is known at the start</translation>
         </message>
         <message>
             <source>Hide the toolbar near the left or right screen edge. Hover over the edge control to show it again</source>
@@ -3626,6 +3642,10 @@
             <translation>Keyboard shortcuts used within Snow Shot tools</translation>
         </message>
         <message>
+            <source>Korean V5</source>
+            <translation>Korean V5</translation>
+        </message>
+        <message>
             <source>Landscape A4</source>
             <translation>Landscape A4</translation>
         </message>
@@ -3818,6 +3838,10 @@
             <translation>Middle mouse button action</translation>
         </message>
         <message>
+            <source>Minimal mode</source>
+            <translation>Minimal mode</translation>
+        </message>
+        <message>
             <source>Minimum confidence required to switch to the secondary target language</source>
             <translation>Minimum confidence required to switch to the secondary target language</translation>
         </message>
@@ -3838,12 +3862,20 @@
             <translation>Monitor center guide line color</translation>
         </message>
         <message>
+            <source>Mosaic</source>
+            <translation>Mosaic</translation>
+        </message>
+        <message>
             <source>Mouse actions for the current selection or smart selection preview</source>
             <translation>Mouse actions for the current selection or smart selection preview</translation>
         </message>
         <message>
             <source>Mouse combinations for screenshot actions</source>
             <translation>Mouse combinations for screenshot actions</translation>
+        </message>
+        <message>
+            <source>Mouse effects frame rate</source>
+            <translation>Mouse effects frame rate</translation>
         </message>
         <message>
             <source>Mouse gestures for screenshots and pinned windows</source>
@@ -4026,6 +4058,10 @@
             <translation>Open the pin to screen management page in the main window</translation>
         </message>
         <message>
+            <source>Open the plain-text editor first when this setting is off</source>
+            <translation>Open the plain-text editor first when this setting is off</translation>
+        </message>
+        <message>
             <source>Open the screenshot history page in the main window</source>
             <translation>Open the screenshot history page in the main window</translation>
         </message>
@@ -4044,10 +4080,6 @@
         <message>
             <source>Original</source>
             <translation>Original</translation>
-        </message>
-        <message>
-            <source>Original image translation</source>
-            <translation>Original image translation</translation>
         </message>
         <message>
             <source>Other</source>
@@ -4414,12 +4446,12 @@
             <translation>Recording toolbar</translation>
         </message>
         <message>
-            <source>Rectangle filter</source>
-            <translation>Rectangle filter</translation>
-        </message>
-        <message>
             <source>Rectangle highlight</source>
             <translation>Rectangle highlight</translation>
+        </message>
+        <message>
+            <source>Rectangle mosaic</source>
+            <translation>Rectangle mosaic</translation>
         </message>
         <message>
             <source>Redo</source>
@@ -4598,6 +4630,10 @@
             <translation>Run after uploading a screenshot</translation>
         </message>
         <message>
+            <source>Run screenshot actions in the background</source>
+            <translation>Run screenshot actions in the background</translation>
+        </message>
+        <message>
             <source>Runs after a successful manual cloud upload</source>
             <translation>Runs after a successful manual cloud upload</translation>
         </message>
@@ -4616,6 +4652,10 @@
         <message>
             <source>Runs when AirDrop confirms sharing</source>
             <translation>Runs when AirDrop confirms sharing</translation>
+        </message>
+        <message>
+            <source>Russian V5</source>
+            <translation>Russian V5</translation>
         </message>
         <message>
             <source>Save as file</source>
@@ -4922,6 +4962,10 @@
             <translation>Set how much Ctrl+mouse wheel changes pinned window opacity</translation>
         </message>
         <message>
+            <source>Set how often mouse positions are sampled for effects such as trails. Sampling runs at least as fast as video</source>
+            <translation>Set how often mouse positions are sampled for effects such as trails. Sampling runs at least as fast as video</translation>
+        </message>
+        <message>
             <source>Set quality for image files saved outside the Snow Shot dialog</source>
             <translation>Set quality for image files saved outside the Snow Shot dialog</translation>
         </message>
@@ -5190,12 +5234,20 @@
             <translation>Show toolbar</translation>
         </message>
         <message>
+            <source>Show translation on the original image by default</source>
+            <translation>Show translation on the original image by default</translation>
+        </message>
+        <message>
             <source>Show window buttons</source>
             <translation>Show window buttons</translation>
         </message>
         <message>
             <source>Shutter sound notification</source>
             <translation>Shutter sound notification</translation>
+        </message>
+        <message>
+            <source>Silent execution</source>
+            <translation>Silent execution</translation>
         </message>
         <message>
             <source>Skin blur level</source>
@@ -5880,6 +5932,10 @@
         <message>
             <source>Zip archives (*.zip);;All files (*.*)</source>
             <translation>Zip archives (*.zip);;All files (*.*)</translation>
+        </message>
+        <message>
+            <source>fps</source>
+            <translation>fps</translation>
         </message>
         <message>
             <source>px</source>

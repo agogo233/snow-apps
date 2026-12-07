@@ -621,10 +621,7 @@ QVariant BuiltInSettingsBackend::selectValue(SettingsSelectBinding binding) cons
             .value(QStringLiteral("updates/mode"))
             .toString();
     case SettingsSelectBinding::OcrModelType:
-        return storage::ApplicationStorage::instance()
-            .configuration()
-            .value(QStringLiteral("text_recognition/model_type"))
-            .toString();
+        return storage::TextRecognitionSettings().modelType();
     case SettingsSelectBinding::OcrTextDetectionProcessing:
         return storage::ApplicationStorage::instance()
                            .configuration()
@@ -890,8 +887,7 @@ bool BuiltInSettingsBackend::applySelectValue(SettingsSelectBinding binding,
         return storage::ApplicationStorage::instance().configuration().setValue(
             QStringLiteral("updates/mode"), value.toString());
     case SettingsSelectBinding::OcrModelType:
-        return storage::ApplicationStorage::instance().configuration().setValue(
-            QStringLiteral("text_recognition/model_type"), value.toString());
+        return storage::TextRecognitionSettings().setModelType(value.toString());
     case SettingsSelectBinding::OcrTextDetectionProcessing:
         return storage::ApplicationStorage::instance().configuration().setValue(
             QStringLiteral("text_recognition/text_detection_processing"), value.toString());
@@ -1049,6 +1045,8 @@ bool BuiltInSettingsBackend::switchValue(SettingsSwitchBinding binding) const {
 #else
         return false;
 #endif
+    case SettingsSwitchBinding::SilentExecutionMinimalMode:
+        return storage::SilentExecutionSettings().minimalMode();
     case SettingsSwitchBinding::ScreenshotPlayShutterSoundOnExport:
         return storage::ScreenshotSettings().playShutterSoundOnExport();
     case SettingsSwitchBinding::ScreenshotConfirmBeforeExitingViaShortcut:
@@ -1577,6 +1575,8 @@ bool BuiltInSettingsBackend::applySwitchValue(SettingsSwitchBinding binding, boo
     case SettingsSwitchBinding::OcrModelHotStart:
     case SettingsSwitchBinding::OcrHardwareAcceleration:
         return false;
+    case SettingsSwitchBinding::SilentExecutionMinimalMode:
+        return storage::SilentExecutionSettings().setMinimalMode(value);
     case SettingsSwitchBinding::ScreenshotAreaTypeHint:
     case SettingsSwitchBinding::ShowGuidesByDefault:
     case SettingsSwitchBinding::AdaptiveGuideColors:
@@ -1657,6 +1657,8 @@ int BuiltInSettingsBackend::integerValue(SettingsIntegerBinding binding) const {
         return storage::ApplicationStorage::instance().pinnedWindowPolicy().maxDiskMiB;
     case SettingsIntegerBinding::ScreenshotDelaySeconds:
         return storage::ScreenshotSettings().delaySeconds();
+    case SettingsIntegerBinding::ScreenRecordingMouseEffectsFrameRate:
+        return storage::RecordingSettings().mouseEffectsFrameRate();
     case SettingsIntegerBinding::TranslationLanguageDetectionConfidenceThreshold:
 #if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
         return m_translationService != nullptr
@@ -1674,6 +1676,8 @@ int BuiltInSettingsBackend::integerValue(SettingsIntegerBinding binding) const {
 bool BuiltInSettingsBackend::applyIntegerValue(SettingsIntegerBinding binding, int value) {
     auto policy = storage::ApplicationStorage::instance().captureHistoryPolicy();
     switch (binding) {
+    case SettingsIntegerBinding::ScreenRecordingMouseEffectsFrameRate:
+        return storage::RecordingSettings().setMouseEffectsFrameRate(value);
     case SettingsIntegerBinding::PinTextMaximumWidth:
     case SettingsIntegerBinding::PinTextFontSize: {
         const auto* field = builtInSettingsRegistry().fieldForInteger(binding);
@@ -1757,6 +1761,10 @@ QVariantList BuiltInSettingsBackend::multiSelectValue(SettingsMultiSelectBinding
     } else if (const auto trigger = exportTriggerForBinding(binding)) {
         for (const auto& value : storage::ScreenshotSettings().selectedExportTaskIds(*trigger))
             values.push_back(value);
+    } else if (binding == SettingsMultiSelectBinding::SilentExecutionScenarios) {
+        return QVariant(storage::SilentExecutionSettings().scenarios()).toList();
+    } else if (binding == SettingsMultiSelectBinding::SilentExecutionExcludedActions) {
+        return QVariant(storage::SilentExecutionSettings().excludedActions()).toList();
     } else if (binding == SettingsMultiSelectBinding::ScreenshotShutterSoundNotification) {
         return QVariant(storage::ScreenshotSettings().shutterSoundTargets()).toList();
     } else if (binding == SettingsMultiSelectBinding::ContextMenuOptions) {
@@ -1793,6 +1801,10 @@ bool BuiltInSettingsBackend::applyMultiSelectValue(SettingsMultiSelectBinding bi
     }
     if (const auto trigger = exportTriggerForBinding(binding))
         return storage::ScreenshotSettings().setSelectedExportTaskIds(*trigger, tools);
+    if (binding == SettingsMultiSelectBinding::SilentExecutionScenarios)
+        return storage::SilentExecutionSettings().setScenarios(tools);
+    if (binding == SettingsMultiSelectBinding::SilentExecutionExcludedActions)
+        return storage::SilentExecutionSettings().setExcludedActions(tools);
     if (binding == SettingsMultiSelectBinding::ScreenshotShutterSoundNotification) {
         return storage::ScreenshotSettings().setShutterSoundTargets(tools);
     }
@@ -3294,6 +3306,9 @@ SettingsResetResult BuiltInSettingsBackend::resetSectionWithResults(SettingsSect
             {QStringLiteral("screen_recording/video_quality"),
              storage::ConfigurationSchema::defaultValue(
                  QStringLiteral("screen_recording/video_quality"))},
+            {QStringLiteral("screen_recording/mouse_effects_frame_rate"),
+             storage::ConfigurationSchema::defaultValue(
+                 QStringLiteral("screen_recording/mouse_effects_frame_rate"))},
         });
     case SettingsSectionReset::ScreenRecordingCapture:
         return resetValues({
@@ -3304,6 +3319,7 @@ SettingsResetResult BuiltInSettingsBackend::resetSectionWithResults(SettingsSect
              storage::ConfigurationSchema::defaultValue(
                  QStringLiteral("screen_recording/capture_toolbar_in_recording"))},
         });
+    case SettingsSectionReset::SilentExecution:
     case SettingsSectionReset::GlobalShortcuts:
         return resetAvailableConfigurationValues(sectionDefaults(reset));
     case SettingsSectionReset::SystemGeneral: {

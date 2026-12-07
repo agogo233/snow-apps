@@ -67,8 +67,8 @@
             <translation>Add template</translation>
         </message>
         <message>
-            <source>Adjust filter intensity</source>
-            <translation>Adjust filter intensity</translation>
+            <source>Adjust mosaic intensity</source>
+            <translation>Adjust mosaic intensity</translation>
         </message>
         <message>
             <source>Adjust opacity</source>
@@ -203,8 +203,8 @@
             <translation>Artist</translation>
         </message>
         <message>
-            <source>Auto filter</source>
-            <translation>Auto filter</translation>
+            <source>Auto mosaic</source>
+            <translation>Auto mosaic</translation>
         </message>
         <message>
             <source>Auto-scroll</source>
@@ -267,18 +267,6 @@
             <translation>Brush eraser width %1 (%2px)</translation>
         </message>
         <message>
-            <source>Brush filter</source>
-            <translation>Brush filter</translation>
-        </message>
-        <message>
-            <source>Brush filter width</source>
-            <translation>Brush filter width</translation>
-        </message>
-        <message>
-            <source>Brush filter width %1 (%2px)</source>
-            <translation>Brush filter width %1 (%2px)</translation>
-        </message>
-        <message>
             <source>Brush highlight</source>
             <translation>Brush highlight</translation>
         </message>
@@ -299,6 +287,18 @@
             <translation>Brush highlight width %1 (%2px)</translation>
         </message>
         <message>
+            <source>Brush mosaic</source>
+            <translation>Brush mosaic</translation>
+        </message>
+        <message>
+            <source>Brush mosaic width</source>
+            <translation>Brush mosaic width</translation>
+        </message>
+        <message>
+            <source>Brush mosaic width %1 (%2px)</source>
+            <translation>Brush mosaic width %1 (%2px)</translation>
+        </message>
+        <message>
             <source>Cancel</source>
             <translation>Cancel</translation>
         </message>
@@ -307,8 +307,8 @@
             <translation>Cancel screenshot</translation>
         </message>
         <message>
-            <source>Capture UI during scrolling screenshots</source>
-            <translation>Capture UI during scrolling screenshots</translation>
+            <source>Capture interface</source>
+            <translation>Capture interface</translation>
         </message>
         <message>
             <source>Cartoonist</source>
@@ -655,18 +655,6 @@
             <translation>Fill regions</translation>
         </message>
         <message>
-            <source>Filter</source>
-            <translation>Filter</translation>
-        </message>
-        <message>
-            <source>Filter intensity</source>
-            <translation>Filter intensity</translation>
-        </message>
-        <message>
-            <source>Filter type</source>
-            <translation>Filter type</translation>
-        </message>
-        <message>
             <source>Follow mouse</source>
             <translation>Follow mouse</translation>
         </message>
@@ -795,6 +783,10 @@
             <translation>Keyboard size</translation>
         </message>
         <message>
+            <source>Korean</source>
+            <translation>Korean</translation>
+        </message>
+        <message>
             <source>LaTeX formula recognition</source>
             <translation>LaTeX formula recognition</translation>
         </message>
@@ -895,6 +887,14 @@
             <translation>Mosaic</translation>
         </message>
         <message>
+            <source>Mosaic intensity</source>
+            <translation>Mosaic intensity</translation>
+        </message>
+        <message>
+            <source>Mosaic type</source>
+            <translation>Mosaic type</translation>
+        </message>
+        <message>
             <source>Mouse click color</source>
             <translation>Mouse click color</translation>
         </message>
@@ -945,6 +945,18 @@
         <message>
             <source>Move selection vertically (press and hold to drag)</source>
             <translation>Move selection vertically (press and hold to drag)</translation>
+        </message>
+        <message>
+            <source>Multilingual</source>
+            <translation>Multilingual</translation>
+        </message>
+        <message>
+            <source>Multilingual (Accurate)</source>
+            <translation>Multilingual (Accurate)</translation>
+        </message>
+        <message>
+            <source>Multilingual (Fast)</source>
+            <translation>Multilingual (Fast)</translation>
         </message>
         <message>
             <source>No fill</source>
@@ -1079,6 +1091,10 @@
             <translation>Recognition model</translation>
         </message>
         <message>
+            <source>Recognition: %1</source>
+            <translation>Recognition: %1</translation>
+        </message>
+        <message>
             <source>Record microphone</source>
             <translation>Record microphone</translation>
         </message>
@@ -1123,12 +1139,12 @@
             <translation>Rectangle eraser</translation>
         </message>
         <message>
-            <source>Rectangle filter</source>
-            <translation>Rectangle filter</translation>
-        </message>
-        <message>
             <source>Rectangle highlight</source>
             <translation>Rectangle highlight</translation>
+        </message>
+        <message>
+            <source>Rectangle mosaic</source>
+            <translation>Rectangle mosaic</translation>
         </message>
         <message>
             <source>Rectangle region</source>
@@ -1167,6 +1183,10 @@
             <translation>Roman numerals</translation>
         </message>
         <message>
+            <source>Russian</source>
+            <translation>Russian</translation>
+        </message>
+        <message>
             <source>Save as file</source>
             <translation>Save as file</translation>
         </message>
@@ -1181,10 +1201,6 @@
         <message>
             <source>Scrolling screenshot</source>
             <translation>Scrolling screenshot</translation>
-        </message>
-        <message>
-            <source>Scrolling screenshot settings</source>
-            <translation>Scrolling screenshot settings</translation>
         </message>
         <message>
             <source>Select elements</source>
@@ -1619,10 +1635,6 @@
             <translation>Trim video</translation>
         </message>
         <message>
-            <source>Unable to save scrolling screenshot settings</source>
-            <translation>Unable to save scrolling screenshot settings</translation>
-        </message>
-        <message>
             <source>Undo</source>
             <translation>Undo</translation>
         </message>
@@ -1691,6 +1703,10 @@
             <translation>Webcam size</translation>
         </message>
         <message>
+            <source>When enabled, scrolling screenshots may include the screenshot toolbar and the scrolling screenshot thumbnail preview</source>
+            <translation>When enabled, scrolling screenshots may include the screenshot toolbar and the scrolling screenshot thumbnail preview</translation>
+        </message>
+        <message>
             <source>Yellow</source>
             <translation>Yellow</translation>
         </message>
@@ -1742,6 +1758,21 @@
         <message>
             <source>μm</source>
             <translation>μm</translation>
+        </message>
+    </context>
+    <context>
+        <name>SerialNumberToolbar</name>
+        <message>
+            <source>Create text</source>
+            <translation>Create text</translation>
+        </message>
+        <message>
+            <source>Decrease sequence number</source>
+            <translation>Decrease sequence number</translation>
+        </message>
+        <message>
+            <source>Increase sequence number</source>
+            <translation>Increase sequence number</translation>
         </message>
     </context>
     <context>

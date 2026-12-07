@@ -153,6 +153,7 @@ enum class SettingsSwitchBinding {
     ScreenshotShowCursor,
     ScreenshotCaptureUiInScrollingScreenshot,
     ScreenshotPlayShutterSoundOnExport,
+    SilentExecutionMinimalMode,
     ScreenshotConfirmBeforeExitingViaShortcut,
     ScreenshotAutoRecognizeQrCode,
     ScreenshotRestoreOriginalScreenColors,
@@ -212,6 +213,7 @@ enum class SettingsIntegerBinding {
     PinnedHistoryMaxDiskMiB,
     ScreenshotDelaySeconds,
     TranslationLanguageDetectionConfidenceThreshold,
+    ScreenRecordingMouseEffectsFrameRate,
 };
 
 enum class SettingsMultiSelectBinding {
@@ -221,10 +223,12 @@ enum class SettingsMultiSelectBinding {
     ContextMenuOptions,
     FullscreenDisableScope,
     ScreenshotShutterSoundNotification,
+    SilentExecutionScenarios,
+    SilentExecutionExcludedActions,
     PinIgnoredExportImageProcessing,
     FirstExportTask,
-    LastExportTask =
-        static_cast<int>(FirstExportTask) + static_cast<int>(storage::exportTaskRows.size()) - 1,
+    LastExportTask = static_cast<int>(FirstExportTask) +
+        static_cast<int>(storage::exportTaskRows.size()) - 1,
 };
 
 constexpr SettingsMultiSelectBinding exportTaskBinding(storage::ExportTrigger trigger) {
@@ -245,6 +249,7 @@ struct SettingsMultiSelectDefinition {
         SettingsMultiSelectBinding::DrawingQuickSelectionDisabledTools;
     QVector<SettingsOptionDefinition> options;
     TranslatableText placeholder = {};
+    bool fitPopupToContents = false;
 };
 
 struct SettingsIntegerDefinition {
@@ -569,6 +574,7 @@ enum class SettingsSectionReset {
     ScreenRecording,
     ScreenRecordingOutput,
     GlobalShortcuts,
+    SilentExecution,
     SystemGeneral,
     ScreenshotCapture,
     ScreenRecordingCapture,
