@@ -9298,12 +9298,17 @@ if(SNOW_SHOT_BUILD_TESTS)
     endforeach()
     foreach(_operation open destroy info boundary seek set_speed set_presentation acquire frame_destroy
             error export_start export_start_with_speed prepare_export export_plan_matches
-            export_plan_reuses_source export_plan_start export_plan_destroy
-            export_poll export_error export_cancel export_destroy)
+            export_plan_reuses_source export_plan_is_preset_upgrade export_plan_start
+            export_plan_deliver export_plan_deliver_original export_plan_destroy export_result
+            export_result_reuses_source
+            export_result_matches export_result_destroy export_poll export_error export_source_changed
+            export_cancel export_destroy)
         target_compile_definitions(snow-shot-screen-recording-controller-tests PRIVATE
             "snow_recording_clip_${_operation}=test_recording_clip_${_operation}")
     endforeach()
     target_compile_definitions(snow-shot-screen-recording-controller-tests PRIVATE
+        snow_recording_prepare_mp4_upgrade=test_recording_prepare_mp4_upgrade
+        snow_recording_source_verify_original=test_recording_source_verify_original
         snow_recording_source_render_start=test_recording_source_render_start
         snow_recording_source_path=test_recording_source_path
         snow_recording_source_discard=test_recording_source_discard
@@ -9311,6 +9316,7 @@ if(SNOW_SHOT_BUILD_TESTS)
         snow_recording_render_task_poll=test_recording_render_task_poll
         snow_recording_render_task_cancel=test_recording_render_task_cancel
         snow_recording_render_task_error=test_recording_render_task_error
+        snow_recording_render_task_source_changed=test_recording_render_task_source_changed
         snow_recording_render_task_destroy=test_recording_render_task_destroy
         snow_recording_last_error_message=test_recording_last_error_message
         snow_recording_last_error_status=test_recording_last_error_status
@@ -9387,6 +9393,10 @@ if(SNOW_SHOT_BUILD_TESTS)
     add_test(NAME snow-shot-recording-style-wheel-tests
         COMMAND snow-shot-screen-recording-controller-tests --style-wheel-only -platform offscreen)
     set_tests_properties(snow-shot-recording-style-wheel-tests PROPERTIES LABELS "unit" TIMEOUT 60)
+    add_test(NAME snow-shot-recording-export-preset-tests
+        COMMAND snow-shot-screen-recording-controller-tests --export-preset-only -platform offscreen)
+    set_tests_properties(snow-shot-recording-export-preset-tests PROPERTIES
+        LABELS "unit" TIMEOUT 60 SNOW_TEST_CROSS_PLATFORM TRUE)
     add_test(NAME snow-shot-recording-choose-at-export-tests
         COMMAND snow-shot-screen-recording-controller-tests --choose-at-export-only -platform offscreen)
     set_tests_properties(snow-shot-recording-choose-at-export-tests PROPERTIES
@@ -9441,6 +9451,16 @@ if(SNOW_SHOT_BUILD_TESTS)
         LABELS "unit" TIMEOUT 60
         ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
     if(APPLE)
+        add_test(NAME snow-shot-macos-recording-region-placement-tests
+            COMMAND snow-shot-screen-recording-controller-tests --native-region-placement-only
+                -platform offscreen:configfile=macos_recording_screens.json)
+        set_tests_properties(snow-shot-macos-recording-region-placement-tests PROPERTIES
+            LABELS "unit;macos" TIMEOUT 30 WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/tests")
+        add_test(NAME snow-shot-macos-recording-region-native-placement-tests
+            COMMAND snow-shot-screen-recording-controller-tests --native-region-placement-only
+                -platform cocoa)
+        set_tests_properties(snow-shot-macos-recording-region-native-placement-tests PROPERTIES
+            LABELS "interactive;macos" RUN_SERIAL TRUE TIMEOUT 30)
         add_test(NAME snow-shot-macos-recording-region-drag-preview-tests
             COMMAND snow-shot-screen-recording-controller-tests --region-drag-preview-only
                 -platform offscreen)
@@ -12542,7 +12562,10 @@ if(SNOW_SHOT_BUILD_TESTS)
         COMMAND snow_shot --clipboard-pin-tests -platform offscreen)
     add_test(NAME snow-shot-screenshot-image-editing-handoff-tests
         COMMAND snow_shot --clipboard-pin-tests --image-editing-handoff-only -platform offscreen)
-    set_tests_properties(snow-shot-screenshot-image-editing-handoff-tests PROPERTIES
+    add_test(NAME snow-shot-large-scrolling-export-tests
+        COMMAND snow_shot --clipboard-pin-tests --large-scrolling-export-only -platform offscreen)
+    set_tests_properties(snow-shot-screenshot-image-editing-handoff-tests
+        snow-shot-large-scrolling-export-tests PROPERTIES
         LABELS unit SNOW_TEST_CROSS_PLATFORM TRUE TIMEOUT 60 RUN_SERIAL TRUE
         ENVIRONMENT "${_snow_controller_clipboard_qpa_environment}")
     add_test(NAME snow-shot-selection-background-preferences-tests
@@ -12655,7 +12678,7 @@ if(APPLE AND SNOW_SHOT_BUILD_TESTS)
     target_compile_definitions(snow-shot-macos-shell-native-tests PRIVATE
         SNOW_SHOT_MACOS_INFO_PLIST="${CMAKE_CURRENT_SOURCE_DIR}/packaging/macos/Info.plist.in")
     target_link_libraries(snow-shot-macos-shell-native-tests PRIVATE
-        snow_shot_login_item Qt6::Widgets "-framework AppKit")
+        adqt::native_window snow_shot_login_item Qt6::Widgets "-framework AppKit")
     add_test(NAME snow-shot-macos-shell-native-tests
         COMMAND snow-shot-macos-shell-native-tests -platform cocoa)
     set_tests_properties(snow-shot-macos-shell-native-tests PROPERTIES
@@ -13025,7 +13048,7 @@ if(APPLE AND SNOW_SHOT_BUILD_TESTS)
     snow_shot_link_macos_window_platform(snow-shot-macos-recapture-native-tests)
     target_include_directories(snow-shot-macos-recapture-native-tests PRIVATE include
         "${SNOW_SHOT_CAPTURE_CRATES_DIR}/crates/snow-capture-c/include")
-    target_link_libraries(snow-shot-macos-recapture-native-tests PRIVATE Qt6::Widgets snow_capture_c
+    target_link_libraries(snow-shot-macos-recapture-native-tests PRIVATE adqt::native_window Qt6::Widgets snow_capture_c
         snow_shot_login_item
         "-framework AppKit" "-framework ApplicationServices")
     add_test(NAME snow-shot-macos-recapture-native-tests COMMAND snow-shot-macos-recapture-native-tests)
