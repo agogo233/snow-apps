@@ -8,7 +8,7 @@
 #include "snow_shot/presentation/screenshottoolbarwindow.h"
 #include "snow_shot/presentation/screenshotoverlayeventsink.h"
 #include "snow_shot/presentation/screenshotoverlaywindow.h"
-#include "snow_draw_engine_qt/snow_canvas_widget.h"
+#include "snow_draw_qt/snow_canvas_widget.h"
 #include "../pinned/screenshotpintoperfinstrumentation.h"
 
 #include <QGuiApplication>
@@ -533,18 +533,16 @@ ScreenshotColorPickerWindow* ScreenshotOverlayCoordinator::colorPicker() const {
 
 void ScreenshotOverlayCoordinator::sampleColorPicker(const QImage& image, const QRect& physicalRect,
                                                      const QPoint& physicalPoint,
-                                                     const QImage& cursorPatch,
-                                                     const QRect& cursorPixelRect) {
-    m_uiHost.sampleColorPicker(image, physicalRect, physicalPoint, cursorPatch, cursorPixelRect);
+                                                     const ScreenshotCursorPatch& cursor) {
+    m_uiHost.sampleColorPicker(image, physicalRect, physicalPoint, cursor);
 }
 
 void ScreenshotOverlayCoordinator::updateColorPicker(
     ScreenshotOverlayWindow* overlay, const QImage& image, const QRect& physicalRect,
     const QPoint& physicalPoint, const QPointF& localPosition,
-    const ScreenshotCoordinateDisplayValues& displayValues, const QImage& cursorPatch,
-    const QRect& cursorPixelRect) {
+    const ScreenshotCoordinateDisplayValues& displayValues, const ScreenshotCursorPatch& cursor) {
     m_uiHost.updateColorPicker(overlay, image, physicalRect, physicalPoint, localPosition,
-                               displayValues, cursorPatch, cursorPixelRect);
+                               displayValues, cursor);
 }
 
 void ScreenshotOverlayCoordinator::hideColorPicker() {

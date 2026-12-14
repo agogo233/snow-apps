@@ -4,7 +4,7 @@
 #include "screenshottoolpalettestylecomponents.h"
 #include "screenshottoolpalettestylemodel.h"
 
-#include "snow_draw_engine_qt/snow_canvas_style_edit.h"
+#include "snow_draw_qt/snow_canvas_style_edit.h"
 #include "snow_shot/storage/settingsadapters.h"
 
 #include <QColor>
@@ -129,7 +129,7 @@ struct ScreenshotToolPaletteStyleFamilyHost {
     // Registers a family row layout for palette-wide spacing synchronization.
     std::function<void(QBoxLayout* layout)> registerRowLayout;
     // Group spacing + separator + group spacing.
-    std::function<void(QBoxLayout* layout)> addGroupSeparator;
+    std::function<QFrame*(QBoxLayout* layout)> addGroupSeparator;
     // Single item spacing inside a row.
     std::function<void(QBoxLayout* layout)> addItemSpacing;
     // Single group-spacing spacer (flanks of the named shape separator).

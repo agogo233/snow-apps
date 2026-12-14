@@ -298,8 +298,9 @@ class ScreenshotSettings final {
 #endif
     [[nodiscard]] bool confirmBeforeExitingViaShortcut() const;
     bool setConfirmBeforeExitingViaShortcut(bool enabled) const;
-    [[nodiscard]] bool showCursor() const;
-    bool setShowCursor(bool enabled) const;
+    [[nodiscard]] QStringList cursorScenarios() const;
+    bool setCursorScenarios(const QStringList& scenarios) const;
+    [[nodiscard]] bool showCursor(ScreenshotType type) const;
     [[nodiscard]] int scrollingAutoScrollIntervalMs() const;
     bool setScrollingAutoScrollIntervalMs(int milliseconds) const;
     [[nodiscard]] bool captureUiInScrollingScreenshot() const;
@@ -636,6 +637,8 @@ class RecordingSettings final {
     bool setFollowMouseSmoothMovement(bool enabled) const;
     [[nodiscard]] bool followMouseReduceJitter() const;
     bool setFollowMouseReduceJitter(bool enabled) const;
+    [[nodiscard]] bool followMouseOptimizeFullScreen() const;
+    bool setFollowMouseOptimizeFullScreen(bool enabled) const;
     [[nodiscard]] bool webcamEnabled() const;
     bool setWebcamEnabled(bool enabled) const;
     [[nodiscard]] int webcamSize() const;

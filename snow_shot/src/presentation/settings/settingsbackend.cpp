@@ -1039,8 +1039,6 @@ bool BuiltInSettingsBackend::switchValue(SettingsSwitchBinding binding) const {
         return storage::TraySettings().useSystemIconColor();
     case SettingsSwitchBinding::ScreenshotQuickSelectionModification:
         return storage::ScreenshotSettings().quickSelectionModification();
-    case SettingsSwitchBinding::ScreenshotShowCursor:
-        return storage::ScreenshotSettings().showCursor();
     case SettingsSwitchBinding::ScreenshotCaptureUiInScrollingScreenshot:
         return storage::ScreenshotSettings().captureUiInScrollingScreenshot();
     case SettingsSwitchBinding::ScreenshotAutoRecognizeQrCode:
@@ -1380,9 +1378,6 @@ bool BuiltInSettingsBackend::applySwitchValue(SettingsSwitchBinding binding, boo
     if (binding == SettingsSwitchBinding::ScreenshotQuickSelectionModification) {
         return storage::ScreenshotSettings().setQuickSelectionModification(value);
     }
-    if (binding == SettingsSwitchBinding::ScreenshotShowCursor) {
-        return storage::ScreenshotSettings().setShowCursor(value);
-    }
     if (binding == SettingsSwitchBinding::ScreenshotCaptureUiInScrollingScreenshot) {
         return storage::ScreenshotSettings().setCaptureUiInScrollingScreenshot(value);
     }
@@ -1589,7 +1584,6 @@ bool BuiltInSettingsBackend::applySwitchValue(SettingsSwitchBinding binding, boo
     case SettingsSwitchBinding::TrayEnabled:
     case SettingsSwitchBinding::TrayUseSystemIconColor:
     case SettingsSwitchBinding::ScreenshotQuickSelectionModification:
-    case SettingsSwitchBinding::ScreenshotShowCursor:
     case SettingsSwitchBinding::ScreenshotCaptureUiInScrollingScreenshot:
     case SettingsSwitchBinding::ScreenshotAutoRecognizeQrCode:
     case SettingsSwitchBinding::ScreenshotPlayShutterSoundOnExport:
@@ -1769,6 +1763,8 @@ QVariantList BuiltInSettingsBackend::multiSelectValue(SettingsMultiSelectBinding
         return QVariant(storage::SilentExecutionSettings().scenarios()).toList();
     } else if (binding == SettingsMultiSelectBinding::SilentExecutionExcludedActions) {
         return QVariant(storage::SilentExecutionSettings().excludedActions()).toList();
+    } else if (binding == SettingsMultiSelectBinding::ScreenshotShowCursor) {
+        return QVariant(storage::ScreenshotSettings().cursorScenarios()).toList();
     } else if (binding == SettingsMultiSelectBinding::ScreenshotShutterSoundNotification) {
         return QVariant(storage::ScreenshotSettings().shutterSoundTargets()).toList();
     } else if (binding == SettingsMultiSelectBinding::ContextMenuOptions) {
@@ -1809,6 +1805,8 @@ bool BuiltInSettingsBackend::applyMultiSelectValue(SettingsMultiSelectBinding bi
         return storage::SilentExecutionSettings().setScenarios(tools);
     if (binding == SettingsMultiSelectBinding::SilentExecutionExcludedActions)
         return storage::SilentExecutionSettings().setExcludedActions(tools);
+    if (binding == SettingsMultiSelectBinding::ScreenshotShowCursor)
+        return storage::ScreenshotSettings().setCursorScenarios(tools);
     if (binding == SettingsMultiSelectBinding::ScreenshotShutterSoundNotification) {
         return storage::ScreenshotSettings().setShutterSoundTargets(tools);
     }
@@ -2851,7 +2849,8 @@ SettingsResetResult BuiltInSettingsBackend::resetSectionWithResults(SettingsSect
               "screen_recording/record_control_keys",
               "screen_recording/preserve_keyboard_shortcuts",
               "screen_recording/follow_mouse_smooth_movement",
-              "screen_recording/follow_mouse_reduce_jitter"}) {
+              "screen_recording/follow_mouse_reduce_jitter",
+              "screen_recording/follow_mouse_optimize_full_screen"}) {
             const auto configurationKey = QString::fromLatin1(key);
             defaults.insert(configurationKey,
                             storage::ConfigurationSchema::defaultValue(configurationKey));
@@ -3241,6 +3240,9 @@ SettingsResetResult BuiltInSettingsBackend::resetSectionWithResults(SettingsSect
             {QStringLiteral("screen_recording/follow_mouse_reduce_jitter"),
              storage::ConfigurationSchema::defaultValue(
                  QStringLiteral("screen_recording/follow_mouse_reduce_jitter"))},
+            {QStringLiteral("screen_recording/follow_mouse_optimize_full_screen"),
+             storage::ConfigurationSchema::defaultValue(
+                 QStringLiteral("screen_recording/follow_mouse_optimize_full_screen"))},
             {QStringLiteral("screen_recording/webcam_size"),
              storage::ConfigurationSchema::defaultValue(
                  QStringLiteral("screen_recording/webcam_size"))},

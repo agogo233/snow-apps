@@ -2,6 +2,7 @@
 #define SNOW_SHOT_PRESENTATION_SCREENSHOTOVERLAYCOORDINATOR_H
 
 #include "snow_shot/presentation/screenshotselectiondisplayunit.h"
+#include "snow_shot/presentation/screenshotcursorpatch.h"
 #include "snow_shot/presentation/screenshotscrollingtypes.h"
 #include "snow_shot/presentation/screenshottypes.h"
 #include "snow_shot/presentation/screenshotselectiongeometry.h"
@@ -9,7 +10,7 @@
 #include "snow_shot/presentation/screenshotoverlaycanvaspresenter.h"
 #include "snow_shot/presentation/screenshotoverlaypool.h"
 #include "snow_shot/presentation/screenshotoverlayuihost.h"
-#include "snow_draw_engine_qt/snow_canvas_types.h"
+#include "snow_draw_qt/snow_canvas_types.h"
 
 #include <QColor>
 #include <QImage>
@@ -150,13 +151,12 @@ class ScreenshotOverlayCoordinator final : public ScreenshotOverlayExclusionPort
     void releaseColorPicker();
     ScreenshotColorPickerWindow* colorPicker() const;
     void sampleColorPicker(const QImage& image, const QRect& physicalRect,
-                           const QPoint& physicalPoint, const QImage& cursorPatch = {},
-                           const QRect& cursorPixelRect = {});
+                           const QPoint& physicalPoint, const ScreenshotCursorPatch& cursor = {});
     void updateColorPicker(ScreenshotOverlayWindow* overlay, const QImage& image,
                            const QRect& physicalRect, const QPoint& physicalPoint,
                            const QPointF& localPosition,
                            const ScreenshotCoordinateDisplayValues& displayValues,
-                           const QImage& cursorPatch = {}, const QRect& cursorPixelRect = {});
+                           const ScreenshotCursorPatch& cursor = {});
     void hideColorPicker();
     void setColorPickerCenterGuideLineColor(const QColor& color, bool adaptive = true);
     void updateShortcutHints(ScreenshotOverlayWindow* overlay,

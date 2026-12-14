@@ -9,8 +9,8 @@
 #include "snow_shot/storage/applicationstorage.h"
 #include "snow_shot/storage/settingsadapters.h"
 #include "snow_shot/shortcuts/shortcutdisplayservice.h"
-#include "snow_draw_engine_qt/snow_canvas_widget.h"
-#include "snow_draw_engine_qt/snow_canvas_runtime.h"
+#include "snow_draw_qt/snow_canvas_widget.h"
+#include "snow_draw_qt/snow_canvas_runtime.h"
 #include "../src/presentation/recording/screenrecordingselection.h"
 #include "widgets/button.h"
 #include "widgets/checkbox.h"
@@ -1392,13 +1392,14 @@ void recordingAreaHistoryShortcuts() {
     int next = 0;
     bool eligible = true;
     ScreenRecordingShortcutController shortcuts(area, toolbar);
-    shortcuts.setAreaHistoryActions([&] { return eligible; },
-                                    [&](bool backwards) {
-                                        if (backwards)
-                                            ++previous;
-                                        else
-                                            ++next;
-                                    });
+    shortcuts.setAreaActions([&] { return eligible; },
+                             [&](bool backwards) {
+                                 if (backwards)
+                                     ++previous;
+                                 else
+                                     ++next;
+                             },
+                             {});
     auto* palette = toolbar.palette();
     auto* settings = palette->findChild<adqt::widgets::AdButton*>(
         QStringLiteral("screenRecordingExportSettings"));

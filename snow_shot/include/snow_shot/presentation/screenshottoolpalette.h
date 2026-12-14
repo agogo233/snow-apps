@@ -6,7 +6,7 @@
 #include "snow_shot/presentation/screenshotrecognitionmodel.h"
 #include "icon_core.h"
 #include "widgets/control_scale.h"
-#include "snow_draw_engine_qt/snow_canvas_style_edit.h"
+#include "snow_draw_qt/snow_canvas_style_edit.h"
 #include "snow_shot/presentation/screenshotdefaultstyles.h"
 #include "snow_shot/image/screenshotregiongeometry.h"
 #include "snow_shot/image/screenshotlayoutcompaction.h"
@@ -263,6 +263,8 @@ class ScreenshotToolPalette final : public QWidget,
         bool preserveParentBackground = false;
         bool showDragHandle = false;
         bool showHistoryActions = false;
+        // The host confirms tool requests through setActiveTool() after dispatch.
+        bool hostSelectsTool = false;
         bool showMoveTool = false;
         bool enableMoveOptionsToolbar = false;
         MoveToolPresentation moveToolPresentation = MoveToolPresentation::EditSelection;
@@ -464,7 +466,8 @@ class ScreenshotToolPalette final : public QWidget,
     [[nodiscard]] int recordingKeyboardSize() const;
     void setRecordingFollowMouseEnabled(bool enabled);
     [[nodiscard]] bool recordingFollowMouseEnabled() const;
-    void setRecordingFollowMouseOptions(bool smoothMovement, bool reduceJitter);
+    void setRecordingFollowMouseOptions(bool smoothMovement, bool reduceJitter,
+                                        bool optimizeFullScreen);
     [[nodiscard]] adqt::widgets::AdPopover* recordingFollowMousePopover() const;
     void setRecordingWebcamEnabled(bool enabled);
     [[nodiscard]] bool recordingWebcamEnabled() const;
@@ -704,6 +707,7 @@ class ScreenshotToolPalette final : public QWidget,
     void recordingFollowMouseEnabledChanged(bool enabled);
     void recordingFollowMouseSmoothMovementChanged(bool enabled);
     void recordingFollowMouseReduceJitterChanged(bool enabled);
+    void recordingFollowMouseOptimizeFullScreenChanged(bool enabled);
     void recordingWebcamEnabledChanged(bool enabled);
     void recordingWebcamSizeChanged(int size);
     void recordingWebcamShapeChanged(const QString& shape);
@@ -802,7 +806,7 @@ class ScreenshotToolPalette final : public QWidget,
     void releaseDrawingToolGroupPopover(adqt::widgets::AdButton* trigger);
     bool activateToolFromToolbar(Tool tool, bool toggleVisibleButton = true);
     void activateDefaultToolbarTool();
-    void activateDrawingTool(Tool tool);
+    void requestToolActivation(Tool tool);
     void selectDrawingToolGroupEntry(Tool tool);
     void selectDrawingItemGroupEntry(const QString& itemId);
     bool activateDrawingItem(const QString& itemId, bool toggleVisibleButton = true);
@@ -833,7 +837,6 @@ class ScreenshotToolPalette final : public QWidget,
     void refreshRecordingPostProcessingOptions();
     void refreshRecordingOptionRadio(adqt::widgets::AdRadio* radio, const QString& label);
     void refreshRecordingHighlightSwatch();
-    bool activateTableQrTool(Tool tool, bool toggleVisibleButton = true);
     void setTableQrEntryTool(Tool tool);
     void refreshTableQrTrigger();
     void selectDynamicEntryTool(Tool tool);
@@ -886,7 +889,9 @@ class ScreenshotToolPalette final : public QWidget,
                                 int baseContentHeight) const;
     void addMainToolbarSpacing(int baseSpacing);
     void addMainToolbarSeparator();
-    QSpacerItem* addStyleToolbarSpacing(QBoxLayout* layout, int baseSpacing);
+    QSpacerItem* addStyleToolbarSpacing(QBoxLayout* layout, int baseSpacing,
+                                        QWidget* separator = nullptr);
+    QFrame* addStyleToolbarGroupSeparator(QBoxLayout* layout);
     QSpacerItem* insertStyleToolbarSpacing(QBoxLayout* layout, int index, int baseSpacing);
     void setStyleToolbarSpacingVisible(QSpacerItem* spacer, bool visible);
     QFrame* createStyleToolbarSeparator(QWidget* parent);
@@ -902,6 +907,11 @@ class ScreenshotToolPalette final : public QWidget,
         QWidget* owner = nullptr;
         int baseSpacing = 0;
         bool visible = true;
+        QPointer<QWidget> separator{};
+
+        bool isVisible() const {
+            return visible && (!separator || !separator->isHidden());
+        }
     };
 
     struct StyleLayoutSegment {
@@ -1165,9 +1175,11 @@ class ScreenshotToolPalette final : public QWidget,
     adqt::widgets::AdPopover* m_recordFollowMousePopover = nullptr;
     QPointer<adqt::widgets::AdCheckbox> m_recordFollowMouseSmoothMovementCheckbox;
     QPointer<adqt::widgets::AdCheckbox> m_recordFollowMouseReduceJitterCheckbox;
+    QPointer<adqt::widgets::AdCheckbox> m_recordFollowMouseOptimizeFullScreenCheckbox;
     bool m_recordingFollowMouseEnabled = false;
     bool m_recordingFollowMouseSmoothMovement = true;
     bool m_recordingFollowMouseReduceJitter = true;
+    bool m_recordingFollowMouseOptimizeFullScreen = true;
     adqt::widgets::AdButton* m_recordWebcamButton = nullptr;
     adqt::widgets::AdPopover* m_recordWebcamPopover = nullptr;
     QPointer<adqt::widgets::AdRadio> m_recordWebcamSquareRadio;

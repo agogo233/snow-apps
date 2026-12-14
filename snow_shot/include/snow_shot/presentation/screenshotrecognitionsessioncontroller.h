@@ -2,6 +2,7 @@
 #define SNOW_SHOT_PRESENTATION_SCREENSHOTRECOGNITIONSESSIONCONTROLLER_H
 
 #include "snow_shot/presentation/screenshotrecognitioncopy.h"
+#include "snow_shot/presentation/screenshotrecognitionmode.h"
 #include "snow_shot/network/snowshotapiclient.h"
 #include "snow_shot/app/edition.h"
 #if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
@@ -115,8 +116,8 @@ struct ScreenshotRecognitionSessionActions {
         setTextTranslationServices{};
     // Shared hosts reject UI publication from cached or retired controllers.
     std::function<bool()> isCurrentSession{};
-    // Empty keeps background preparation and publication enabled.
-    std::function<bool()> shouldRenderTextBackground{};
+    // A copy-and-end capture needs the result but can skip text and background display.
+    std::function<bool()> shouldPresentText{};
     // Hosts with a separate display presentation propagate prepared colors to it.
     std::function<void(const ScreenshotOcrPresentation&)> applyOcrColors{};
     Qt::WindowModality translationSettingsModality = Qt::WindowModal;
@@ -130,15 +131,7 @@ class ScreenshotRecognitionSessionController final : public QObject {
     Q_OBJECT
 
   public:
-    enum class Mode {
-        Text = 0,
-        Table = 1,
-        Qr = 2,
-        Markdown = 3,
-        Html = 4,
-        Latex = 5,
-        Document = 6
-    };
+    using Mode = ScreenshotRecognitionMode;
     enum class FullTextResult { Recognition, Translation };
 
     ScreenshotRecognitionSessionController(ScreenshotOcrRecognitionPort* recognition,
@@ -188,7 +181,13 @@ class ScreenshotRecognitionSessionController final : public QObject {
     // Release the capture's presentation while preserving work owned by this session.
     void detachFromCapture();
     void cancelFullTextCopy();
-    void suspendTextBackground();
+    void suspendTextPresentation();
+    void resumeTextPresentation();
+    // The window can still show the source while a copy defers a new translation overlay.
+    [[nodiscard]] std::shared_ptr<const ScreenshotOcrPresentation>
+    displayedTextPresentation() const {
+        return m_displayedPresentation.lock();
+    }
     void renderTextBackground();
     void activate(Mode mode, ScreenshotClipboardService::PublicationId copySourceOnReady = 0,
                   bool deferTextRecognition = false);
@@ -550,9 +549,9 @@ class ScreenshotRecognitionSessionController final : public QObject {
     void updateTextHighlighting() const;
     void updateTableState(const ScreenshotTableCommandState& state) const;
     void clearTextEditingState();
-    [[nodiscard]] bool shouldRenderTextBackground() const;
-    [[nodiscard]] bool shouldRenderRecognitionInWorker() const;
-    void setPendingTextRecognitionRendering(bool enabled);
+    [[nodiscard]] bool shouldPresentText() const;
+    [[nodiscard]] ScreenshotOcrRendering recognitionRendering() const;
+    void updatePendingTextRendering();
     void pollTextModelDownload(quint64 generation);
     [[nodiscard]] bool textModelDownloading() const;
     void showModelDownloadMessage();
@@ -630,6 +629,7 @@ class ScreenshotRecognitionSessionController final : public QObject {
     QHash<QString, ScreenshotQrRecognitionResult> m_qrResults;
 #endif
     std::shared_ptr<ScreenshotOcrPresentation> m_presentation;
+    std::weak_ptr<ScreenshotOcrPresentation> m_displayedPresentation;
 #if SNOW_SHOT_ENABLE_TABLE_RECOGNITION
     std::shared_ptr<ScreenshotTableEditingSession> m_tableSession;
 #endif

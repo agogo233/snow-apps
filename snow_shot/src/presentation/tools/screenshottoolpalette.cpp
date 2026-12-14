@@ -2240,90 +2240,9 @@ void ScreenshotToolPalette::setActiveTool(Tool tool) {
         return;
     }
 
-    adqt::widgets::AdButton* activeButton = nullptr;
-    switch (tool) {
-    case Tool::Move:
-        activeButton = m_moveButton;
-        break;
-    case Tool::Select:
-        activeButton = drawingToolEntryButton(tool);
-        break;
-    case Tool::Shape:
-    case Tool::SpeechBubble:
-        activeButton = drawingToolEntryButton(tool);
-        break;
-    case Tool::Arrow:
-    case Tool::Distance:
-    case Tool::Angle:
-        activeButton = drawingToolEntryButton(tool);
-        break;
-    case Tool::Bracket:
-        activeButton = drawingToolEntryButton(tool);
-        break;
-    case Tool::Line:
-        activeButton = drawingToolEntryButton(tool);
-        break;
-    case Tool::Brush:
-        activeButton = drawingToolEntryButton(tool);
-        break;
-    case Tool::RectangleHighlight:
-        activeButton = drawingToolEntryButton(tool);
-        break;
-    case Tool::BrushHighlight:
-        activeButton = drawingToolEntryButton(tool);
-        break;
-    case Tool::Magnifier:
-    case Tool::Spotlight:
-        activeButton = drawingToolEntryButton(tool);
-        break;
-    case Tool::Eraser:
-    case Tool::RectangleEraser:
-    case Tool::BrushEraser:
-        activeButton = drawingToolEntryButton(tool);
-        break;
-    case Tool::AutoFilter:
-    case Tool::RectangleFilter:
-    case Tool::BrushFilter:
-        activeButton = drawingToolEntryButton(tool);
-        break;
-    case Tool::Watermark:
-        activeButton = drawingToolEntryButton(tool);
-        break;
-    case Tool::Text:
-        activeButton = drawingToolEntryButton(tool);
-        break;
-    case Tool::SequenceNumber:
-        activeButton = drawingToolEntryButton(tool);
-        break;
-    case Tool::Ocr:
-        activeButton = actionToolEntryButton(QStringLiteral("text-recognition"));
-        break;
-    case Tool::TextTranslation:
-        activeButton = actionToolEntryButton(QStringLiteral("text-translation"));
-        break;
-    case Tool::Document:
-    case Tool::Latex:
-    case Tool::Markdown:
-    case Tool::Html:
-        activeButton = actionToolEntryButton(actionToolItemId(tool));
-        break;
-    case Tool::Table:
-        activeButton = actionToolEntryButton(QStringLiteral("table-recognition"));
-        break;
-    case Tool::Qr:
-        activeButton = actionToolEntryButton(QStringLiteral("barcode-recognition"));
-        break;
-    case Tool::ScrollingScreenshot:
-        activeButton = actionToolEntryButton(QStringLiteral("scrolling-screenshot"));
-        break;
-    default:
-        clearActiveTool();
-        return;
-    }
-
     m_activeTool = tool;
     refreshRecognitionModelSelect();
-    setActiveToolButton(activeButton);
+    setActiveToolButton(toolEntryButton(tool));
     updateTextRecognitionBusy();
     updateHistoryActionAvailability();
     const bool styleControlsChanged = setStyleControlsActive(tool);
@@ -2344,13 +2263,6 @@ void ScreenshotToolPalette::setActiveTool(Tool tool) {
         update();
         emit visibleContentChanged();
     }
-}
-
-bool ScreenshotToolPalette::activateTableQrTool(Tool tool, bool toggleVisibleButton) {
-    if ((tool == Tool::Table && m_tableEnabled) || (tool == Tool::Qr && m_qrEnabled)) {
-        return activateToolFromToolbar(tool, toggleVisibleButton);
-    }
-    return false;
 }
 
 void ScreenshotToolPalette::setTableQrEntryTool(Tool tool) {
@@ -2404,14 +2316,8 @@ void ScreenshotToolPalette::selectDynamicEntryTool(Tool tool) {
         selectDrawingToolGroupEntry(tool);
     } else if (tool == Tool::Table || tool == Tool::Qr) {
         setTableQrEntryTool(tool);
-    } else if (tool == Tool::Latex || tool == Tool::Markdown || tool == Tool::Html) {
-        selectActionToolGroupEntry(actionToolItemId(tool));
-    } else if (tool == Tool::Ocr) {
-        selectActionToolGroupEntry(QStringLiteral("text-recognition"));
-    } else if (tool == Tool::TextTranslation) {
-        selectActionToolGroupEntry(QStringLiteral("text-translation"));
-    } else if (tool == Tool::ScrollingScreenshot) {
-        selectActionToolGroupEntry(QStringLiteral("scrolling-screenshot"));
+    } else if (const auto item = actionToolItemId(tool); !item.isEmpty()) {
+        selectActionToolGroupEntry(item);
     }
 }
 
@@ -2743,13 +2649,16 @@ bool ScreenshotToolPalette::recordingFollowMouseEnabled() const {
     return m_recordingFollowMouseEnabled;
 }
 
-void ScreenshotToolPalette::setRecordingFollowMouseOptions(bool smoothMovement, bool reduceJitter) {
+void ScreenshotToolPalette::setRecordingFollowMouseOptions(bool smoothMovement, bool reduceJitter,
+                                                           bool optimizeFullScreen) {
     if (m_recordingFollowMouseSmoothMovement == smoothMovement &&
-        m_recordingFollowMouseReduceJitter == reduceJitter) {
+        m_recordingFollowMouseReduceJitter == reduceJitter &&
+        m_recordingFollowMouseOptimizeFullScreen == optimizeFullScreen) {
         return;
     }
     m_recordingFollowMouseSmoothMovement = smoothMovement;
     m_recordingFollowMouseReduceJitter = reduceJitter;
+    m_recordingFollowMouseOptimizeFullScreen = optimizeFullScreen;
     refreshRecordingFollowMouseOptions();
 }
 
@@ -3062,7 +2971,8 @@ void ScreenshotToolPalette::refreshRecordingKeyboardOptions() {
 }
 
 void ScreenshotToolPalette::refreshRecordingFollowMouseOptions() {
-    if (!m_recordFollowMouseSmoothMovementCheckbox || !m_recordFollowMouseReduceJitterCheckbox) {
+    if (!m_recordFollowMouseSmoothMovementCheckbox || !m_recordFollowMouseReduceJitterCheckbox ||
+        !m_recordFollowMouseOptimizeFullScreenCheckbox) {
         return;
     }
     const auto updateCheckbox = [this](adqt::widgets::AdCheckbox* checkbox, const QString& label,
@@ -3090,6 +3000,10 @@ void ScreenshotToolPalette::refreshRecordingFollowMouseOptions() {
         tr("Start moving the recording area when the cursor enters the outer twelfth of its width "
            "or height."),
         m_recordingFollowMouseReduceJitter);
+    updateCheckbox(
+        m_recordFollowMouseOptimizeFullScreenCheckbox, tr("Optimize full-screen recording"),
+        tr("When recording a full monitor, capture the entire monitor under the cursor."),
+        m_recordingFollowMouseOptimizeFullScreen);
     if (auto* content = m_recordFollowMousePopover->contentWidget()) {
         content->layout()->setSpacing(scaledMetric(8));
     }
@@ -3550,7 +3464,7 @@ void ScreenshotToolPalette::setTextTranslationState(bool available, bool transla
     if (m_textSettingsButton != nullptr) {
         m_textSettingsButton->setEnabled(available);
     }
-    if (translating && m_activeTool == Tool::Ocr) {
+    if (!m_options.hostSelectsTool && translating && m_activeTool == Tool::Ocr) {
         setActiveTool(Tool::TextTranslation);
     } else {
         updateTextRecognitionBusy();
@@ -4186,7 +4100,8 @@ void ScreenshotToolPalette::addMainToolbarSeparator() {
     }
 }
 
-QSpacerItem* ScreenshotToolPalette::addStyleToolbarSpacing(QBoxLayout* layout, int baseSpacing) {
+QSpacerItem* ScreenshotToolPalette::addStyleToolbarSpacing(QBoxLayout* layout, int baseSpacing,
+                                                           QWidget* separator) {
     if (layout == nullptr) {
         return nullptr;
     }
@@ -4194,8 +4109,17 @@ QSpacerItem* ScreenshotToolPalette::addStyleToolbarSpacing(QBoxLayout* layout, i
     auto* spacer =
         new QSpacerItem(scaledMetric(baseSpacing), 0, QSizePolicy::Fixed, QSizePolicy::Minimum);
     layout->addSpacerItem(spacer);
-    m_styleSpacingItems.push_back(SpacingItem{spacer, layout->parentWidget(), baseSpacing});
+    m_styleSpacingItems.push_back(
+        SpacingItem{spacer, layout->parentWidget(), baseSpacing, true, separator});
     return spacer;
+}
+
+QFrame* ScreenshotToolPalette::addStyleToolbarGroupSeparator(QBoxLayout* layout) {
+    auto* separator = createStyleToolbarSeparator(layout->parentWidget());
+    addStyleToolbarSpacing(layout, STYLE_GROUP_SPACING, separator);
+    layout->addWidget(separator);
+    addStyleToolbarSpacing(layout, STYLE_GROUP_SPACING, separator);
+    return separator;
 }
 
 QSpacerItem* ScreenshotToolPalette::insertStyleToolbarSpacing(QBoxLayout* layout, int index,
@@ -4222,8 +4146,8 @@ void ScreenshotToolPalette::setStyleToolbarSpacingVisible(QSpacerItem* spacer, b
         }
 
         item.visible = visible;
-        spacer->changeSize(visible ? scaledMetric(item.baseSpacing) : 0, 0, QSizePolicy::Fixed,
-                           QSizePolicy::Minimum);
+        spacer->changeSize(item.isVisible() ? scaledMetric(item.baseSpacing) : 0, 0,
+                           QSizePolicy::Fixed, QSizePolicy::Minimum);
         if (m_rectangleStyleControlsWidget != nullptr) {
             if (QLayout* layout = m_rectangleStyleControlsWidget->layout()) {
                 layout->invalidate();
@@ -4431,7 +4355,7 @@ void ScreenshotToolPalette::applyScaledToolbarMetrics() {
         const bool exportSettingsSpacing =
             item.owner != nullptr && item.owner == m_recordExportSettingsPanel;
         if (item.item != nullptr && (selectionSpacing || exportSettingsSpacing)) {
-            item.item->changeSize(item.visible ? scaledMetric(item.baseSpacing) : 0, 0,
+            item.item->changeSize(item.isVisible() ? scaledMetric(item.baseSpacing) : 0, 0,
                                   QSizePolicy::Fixed, QSizePolicy::Minimum);
         }
     }
@@ -4496,7 +4420,7 @@ void ScreenshotToolPalette::applyStyleMetricsForScope(QWidget* scope) {
     for (const SpacingItem& item : std::as_const(m_styleSpacingItems)) {
         if (item.item != nullptr && item.owner != nullptr &&
             (item.owner == scope || scope->isAncestorOf(item.owner))) {
-            item.item->changeSize(item.visible ? scaledMetric(item.baseSpacing) : 0, 0,
+            item.item->changeSize(item.isVisible() ? scaledMetric(item.baseSpacing) : 0, 0,
                                   QSizePolicy::Fixed, QSizePolicy::Minimum);
         }
     }
@@ -4623,7 +4547,7 @@ void ScreenshotToolPalette::applyCumulativeStyleLayoutMetrics(QWidget* scope) {
                                  [&segment](const SpacingItem& candidate) {
                                      return candidate.item == segment.spacer;
                                  });
-                active = spacing == m_styleSpacingItems.cend() || spacing->visible;
+                active = spacing == m_styleSpacingItems.cend() || spacing->isVisible();
             }
             activeSegments.append(active && segment.referenceWidth > 0);
         }
@@ -5486,81 +5410,30 @@ void ScreenshotToolPalette::releaseDrawingToolGroupPopover(adqt::widgets::AdButt
     }
 }
 
-void ScreenshotToolPalette::activateDrawingTool(Tool tool) {
-    // Toolbar activations express user intent; reflective canvas synchronization
-    // must not rewrite the remembered drawing modes.
-    recordUserDrawingToolIntent(tool);
-    setActiveTool(tool);
+void ScreenshotToolPalette::requestToolActivation(Tool tool) {
+    if (!m_options.hostSelectsTool) {
+        recordUserDrawingToolIntent(tool);
+        setActiveTool(tool);
+    }
+    for (const auto& drawing : snow_shot::presentation::screenshotCanvasTools) {
+        if (drawing.paletteTool != tool)
+            continue;
+        const QPointer<ScreenshotToolPalette> self(this);
+        (this->*drawing.requested)();
+        // Canvas commands are synchronous. Remember only a confirmed user selection,
+        // never a programmatic update or an ignored request after capture ended.
+        if (!self || m_activeTool != tool)
+            return;
+        if (m_options.hostSelectsTool)
+            recordUserDrawingToolIntent(tool);
+        if (tool == Tool::Watermark && self)
+            emit watermarkActivated();
+        return;
+    }
+
     switch (tool) {
     case Tool::Move:
         emit moveRequested();
-        break;
-    case Tool::Select:
-        emit selectRequested();
-        break;
-    case Tool::SpeechBubble:
-        emit speechBubbleRequested();
-        break;
-    case Tool::Shape:
-        emit shapeRequested();
-        break;
-    case Tool::Distance:
-        emit distanceToolRequested();
-        break;
-    case Tool::Angle:
-        emit angleToolRequested();
-        break;
-    case Tool::Bracket:
-        emit bracketToolRequested();
-        break;
-    case Tool::Arrow:
-        emit arrowRequested();
-        break;
-    case Tool::Line:
-        emit lineRequested();
-        break;
-    case Tool::Brush:
-        emit brushRequested();
-        break;
-    case Tool::RectangleHighlight:
-        emit highlightRequested();
-        break;
-    case Tool::BrushHighlight:
-        emit brushHighlightRequested();
-        break;
-    case Tool::Magnifier:
-        emit magnifierRequested();
-        break;
-    case Tool::Spotlight:
-        emit spotlightRequested();
-        break;
-    case Tool::Eraser:
-        emit eraserRequested();
-        break;
-    case Tool::RectangleEraser:
-        emit rectangleEraserRequested();
-        break;
-    case Tool::BrushEraser:
-        emit brushEraserRequested();
-        break;
-    case Tool::AutoFilter:
-        emit autoFilterRequested();
-        break;
-    case Tool::RectangleFilter:
-        emit rectangleFilterRequested();
-        break;
-    case Tool::BrushFilter:
-        emit brushFilterRequested();
-        break;
-    case Tool::Watermark:
-        emit watermarkRequested();
-        emit watermarkActivated();
-        break;
-    case Tool::Text:
-        emit textRequested();
-        break;
-    case Tool::SequenceNumber:
-        emit sequenceNumberRequested();
         break;
     case Tool::Ocr:
         emit ocrRequested();
@@ -5705,40 +5578,10 @@ bool ScreenshotToolPalette::drawingToolCanBeActivated(Tool tool) const {
 }
 
 adqt::widgets::AdButton* ScreenshotToolPalette::toolEntryButton(Tool tool) const {
-    adqt::widgets::AdButton* requestedButton = nullptr;
-    switch (tool) {
-    case Tool::Move:
-        requestedButton = m_moveButton;
-        break;
-    case Tool::Select:
-        requestedButton = drawingToolEntryButton(tool);
-        break;
-    case Tool::Ocr:
-        requestedButton = actionToolEntryButton(QStringLiteral("text-recognition"));
-        break;
-    case Tool::TextTranslation:
-        requestedButton = actionToolEntryButton(QStringLiteral("text-translation"));
-        break;
-    case Tool::Document:
-    case Tool::Latex:
-    case Tool::Markdown:
-    case Tool::Html:
-        requestedButton = actionToolEntryButton(actionToolItemId(tool));
-        break;
-    case Tool::Table:
-        requestedButton = actionToolEntryButton(QStringLiteral("table-recognition"));
-        break;
-    case Tool::Qr:
-        requestedButton = actionToolEntryButton(QStringLiteral("barcode-recognition"));
-        break;
-    case Tool::ScrollingScreenshot:
-        requestedButton = actionToolEntryButton(QStringLiteral("scrolling-screenshot"));
-        break;
-    default:
-        requestedButton = drawingToolEntryButton(tool);
-        break;
-    }
-    return requestedButton;
+    if (tool == Tool::Move)
+        return m_moveButton;
+    const auto item = actionToolItemId(tool);
+    return item.isEmpty() ? drawingToolEntryButton(tool) : actionToolEntryButton(item);
 }
 
 bool ScreenshotToolPalette::canActivateToolShortcut(Tool tool) const {
@@ -5781,7 +5624,7 @@ bool ScreenshotToolPalette::activateToolFromToolbar(Tool tool, bool toggleVisibl
         }
         activateDefaultToolbarTool();
     } else {
-        activateDrawingTool(tool);
+        requestToolActivation(tool);
     }
     return true;
 }
@@ -5790,9 +5633,9 @@ void ScreenshotToolPalette::activateDefaultToolbarTool() {
     if (m_options.showRecordingControls && m_options.recordingDrawingMode) {
         setRecordingExportSettingsVisible(true);
     } else if (m_options.showMoveTool) {
-        activateDrawingTool(Tool::Move);
+        requestToolActivation(Tool::Move);
     } else {
-        activateDrawingTool(Tool::Select);
+        requestToolActivation(Tool::Select);
     }
 }
 
@@ -6109,9 +5952,11 @@ bool ScreenshotToolPalette::canActivateActionTool(const QString& itemId) const {
 }
 
 bool ScreenshotToolPalette::activateActionTool(const QString& itemId, bool toggleVisibleButton) {
-    if (!canActivateActionTool(itemId)) {
+    // Tool selection also commits the group entry. A rejected request must leave both intact.
+    if (const auto tool = actionTool(itemId))
+        return isEnabled() && activateToolFromToolbar(*tool, toggleVisibleButton);
+    if (!canActivateActionTool(itemId))
         return false;
-    }
     if (itemId != QStringLiteral("image-editing")) {
         selectActionToolGroupEntry(itemId);
     }
@@ -6132,15 +5977,7 @@ bool ScreenshotToolPalette::activateActionTool(const QString& itemId, bool toggl
             return false;
         return true;
     }
-    if (itemId == QStringLiteral("barcode-recognition")) {
-        setTableQrEntryTool(Tool::Qr);
-        return activateTableQrTool(Tool::Qr, toggleVisibleButton);
-    } else if (itemId == QStringLiteral("table-recognition")) {
-        setTableQrEntryTool(Tool::Table);
-        return activateTableQrTool(Tool::Table, toggleVisibleButton);
-    } else if (itemId == QStringLiteral("document-recognition")) {
-        return activateToolFromToolbar(Tool::Document, toggleVisibleButton);
-    } else if (itemId == QStringLiteral("record-screen")) {
+    if (itemId == QStringLiteral("record-screen")) {
         emit screenRecordRequested();
     } else if (itemId == QStringLiteral("pin-to-screen")) {
         emit pinRequested();
@@ -6152,18 +5989,6 @@ bool ScreenshotToolPalette::activateActionTool(const QString& itemId, bool toggl
                 group.popover->hide();
         }
         emit pinWindowRequested();
-    } else if (itemId == QStringLiteral("text-recognition")) {
-        return activateToolFromToolbar(Tool::Ocr, toggleVisibleButton);
-    } else if (itemId == QStringLiteral("text-translation")) {
-        return activateToolFromToolbar(Tool::TextTranslation, toggleVisibleButton);
-    } else if (itemId == QStringLiteral("latex-recognition")) {
-        return activateToolFromToolbar(Tool::Latex, toggleVisibleButton);
-    } else if (itemId == QStringLiteral("convert-to-markdown")) {
-        return activateToolFromToolbar(Tool::Markdown, toggleVisibleButton);
-    } else if (itemId == QStringLiteral("convert-to-html")) {
-        return activateToolFromToolbar(Tool::Html, toggleVisibleButton);
-    } else if (itemId == QStringLiteral("scrolling-screenshot")) {
-        return activateToolFromToolbar(Tool::ScrollingScreenshot, toggleVisibleButton);
     } else if (itemId == QStringLiteral("quick-save")) {
         emit quickSaveRequested();
     } else if (itemId == QStringLiteral("airdrop")) {
@@ -6817,12 +6642,9 @@ void ScreenshotToolPalette::applyMainToolbarLayout(bool notify) {
         m_mainPanel->addTrailingDragHandle();
     }
 
-    if (m_activeTool.has_value() && !drawingToolItemId(*m_activeTool).isEmpty()) {
-        selectDrawingToolGroupEntry(*m_activeTool);
-        setActiveToolButton(drawingToolEntryButton(*m_activeTool));
-    } else if (m_activeTool.has_value()) {
+    if (m_activeTool) {
         selectDynamicEntryTool(*m_activeTool);
-        setActiveToolButton(actionToolEntryButton(actionToolItemId(*m_activeTool)));
+        setActiveToolButton(toolEntryButton(*m_activeTool));
     }
 
     if (m_scaleScope != nullptr)
@@ -7399,7 +7221,7 @@ bool ScreenshotToolPalette::activateRememberedDrawingTool() {
     if (m_activeTool.has_value() && *m_activeTool == tool) {
         return true;
     }
-    activateDrawingTool(tool);
+    requestToolActivation(tool);
     return true;
 }
 
@@ -7650,38 +7472,12 @@ QWidget* ScreenshotToolPalette::createStyleModeSelector(
     }
     const ScreenshotToolPaletteRadioEditor editor =
         createScreenshotToolPaletteRadioEditor(parent, config, styleButtonMetrics(m_physicalScale));
-    connect(editor.group, &QButtonGroup::idClicked, this, [this](int id) {
-        const Tool tool = static_cast<Tool>(id);
-        recordUserDrawingToolIntent(tool);
-        setActiveTool(tool);
-        switch (tool) {
-        case Tool::RectangleHighlight:
-            emit highlightRequested();
-            break;
-        case Tool::BrushHighlight:
-            emit brushHighlightRequested();
-            break;
-        case Tool::AutoFilter:
-            emit autoFilterRequested();
-            break;
-        case Tool::RectangleFilter:
-            emit rectangleFilterRequested();
-            break;
-        case Tool::BrushFilter:
-            emit brushFilterRequested();
-            break;
-        case Tool::Eraser:
-            emit eraserRequested();
-            break;
-        case Tool::RectangleEraser:
-            emit rectangleEraserRequested();
-            break;
-        case Tool::BrushEraser:
-            emit brushEraserRequested();
-            break;
-        default:
-            break;
-        }
+    connect(editor.group, &QButtonGroup::idClicked, this, [this, group = editor.group](int id) {
+        // Qt checks the clicked radio before dispatch. Keep the committed choice until
+        // the host selects the new mode, including when it declines the request.
+        if (m_options.hostSelectsTool && m_activeTool)
+            group->setCheckedId(static_cast<int>(*m_activeTool));
+        requestToolActivation(static_cast<Tool>(id));
     });
     groups.append(editor.group);
     return editor.container;
@@ -7730,9 +7526,7 @@ ScreenshotToolPalette::createFilterEditor(const FilterEditorConfig& config) {
         m_styleControlLayouts.push_back(layout);
     };
     host.addGroupSeparator = [this](QBoxLayout* layout) {
-        addStyleToolbarSpacing(layout, STYLE_GROUP_SPACING);
-        layout->addWidget(createStyleToolbarSeparator(layout->parentWidget()));
-        addStyleToolbarSpacing(layout, STYLE_GROUP_SPACING);
+        return addStyleToolbarGroupSeparator(layout);
     };
     host.addGroupSpacing = [this](QBoxLayout* layout) {
         return addStyleToolbarSpacing(layout, STYLE_GROUP_SPACING);
@@ -8055,8 +7849,12 @@ void ScreenshotToolPalette::createRecordingExportSettingsToolbar() {
             m_recordFollowMouseReduceJitterCheckbox = new adqt::widgets::AdCheckbox(content);
             m_recordFollowMouseReduceJitterCheckbox->setObjectName(
                 QStringLiteral("screenRecordingFollowMouseReduceJitter"));
+            m_recordFollowMouseOptimizeFullScreenCheckbox = new adqt::widgets::AdCheckbox(content);
+            m_recordFollowMouseOptimizeFullScreenCheckbox->setObjectName(
+                QStringLiteral("screenRecordingFollowMouseOptimizeFullScreen"));
             options->addWidget(m_recordFollowMouseSmoothMovementCheckbox);
             options->addWidget(m_recordFollowMouseReduceJitterCheckbox);
+            options->addWidget(m_recordFollowMouseOptimizeFullScreenCheckbox);
             refreshRecordingFollowMouseOptions();
             connect(m_recordFollowMouseSmoothMovementCheckbox, &QAbstractButton::toggled, this,
                     [this](bool enabled) {
@@ -8067,6 +7865,11 @@ void ScreenshotToolPalette::createRecordingExportSettingsToolbar() {
                     [this](bool enabled) {
                         m_recordingFollowMouseReduceJitter = enabled;
                         emit recordingFollowMouseReduceJitterChanged(enabled);
+                    });
+            connect(m_recordFollowMouseOptimizeFullScreenCheckbox, &QAbstractButton::toggled, this,
+                    [this](bool enabled) {
+                        m_recordingFollowMouseOptimizeFullScreen = enabled;
+                        emit recordingFollowMouseOptimizeFullScreenChanged(enabled);
                     });
             installWheelFilters(this, content);
             emit materializedScope(content);
@@ -9527,11 +9330,13 @@ void ScreenshotToolPalette::openCreateDrawTemplateModal() {
     }
     alert->hide();
 
+    adqt::widgets::AdModalService::Request modalOptions{};
+    modalOptions.windowModality = m_options.dialogModality;
     auto* modal = snow_shot::presentation::modal_window::create(
         m_drawTemplateSelect,
         m_watermarkTemplateModalOwnerWindow != nullptr ? m_watermarkTemplateModalOwnerWindow.data()
                                                        : m_drawTemplateSelect->window(),
-        {.windowModality = m_options.dialogModality});
+        std::move(modalOptions));
     modal->setObjectName(QStringLiteral("screenshotDrawTemplateCreateModal"));
     modal->setPreferredWidth(400);
     modal->setClosePolicy(adqt::widgets::AdModal::ClosePolicy::Manual);
@@ -9594,11 +9399,13 @@ void ScreenshotToolPalette::openDeleteDrawTemplateModal(int index) {
     }
     const QJsonObject target = m_drawTemplateRecords.at(index).toObject();
     m_deleteDrawTemplateName = target.value(QStringLiteral("name")).toString();
+    adqt::widgets::AdModalService::Request modalOptions{};
+    modalOptions.windowModality = m_options.dialogModality;
     auto* modal = snow_shot::presentation::modal_window::createConfirmation(
         m_drawTemplateSelect,
         m_watermarkTemplateModalOwnerWindow != nullptr ? m_watermarkTemplateModalOwnerWindow.data()
                                                        : m_drawTemplateSelect->window(),
-        {.windowModality = m_options.dialogModality});
+        std::move(modalOptions));
     modal->setObjectName(QStringLiteral("screenshotDrawTemplateDeleteModal"));
     modal->setPreferredWidth(400);
     modal->setClosePolicy(adqt::widgets::AdModal::ClosePolicy::Manual);
@@ -10701,9 +10508,7 @@ void ScreenshotToolPalette::createStyleFamily(Tool tool) {
             m_styleControlLayouts.push_back(layout);
         };
         host.addGroupSeparator = [this](QBoxLayout* layout) {
-            addStyleToolbarSpacing(layout, STYLE_GROUP_SPACING);
-            layout->addWidget(createStyleToolbarSeparator(layout->parentWidget()));
-            addStyleToolbarSpacing(layout, STYLE_GROUP_SPACING);
+            return addStyleToolbarGroupSeparator(layout);
         };
         host.addItemSpacing = [this](QBoxLayout* layout) {
             addStyleToolbarSpacing(layout, STYLE_ITEM_SPACING);
