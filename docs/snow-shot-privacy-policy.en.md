@@ -1,6 +1,6 @@
 # Snow Shot privacy policy
 
-Last updated: October 19, 2026
+Last updated: December 14, 2026
 
 Snow Shot is operated by **Chao Huang**, publishing as **Snow Apps**. This policy
 explains how the app, its official online services, and this website handle your
@@ -116,7 +116,7 @@ captures, files, recognized content, settings, and app actions. The client may p
 returned content to its own AI service. Review that client's settings and privacy
 terms, and disable MCP or disconnect it when you no longer need the connection.
 
-## This website and app updates
+## This website and automatic app connections
 
 The website uses browser storage to remember your chosen language and appearance.
 Optional language troubleshooting information is kept in your browser session.
@@ -126,11 +126,34 @@ serve those files. Links to downloads, source code, and community pages take you
 to the relevant external service.
 
 Microsoft Store installations receive app updates through Microsoft Store.
-Depending on your settings, standalone installations can automatically check for
-and download updates from the selected release service, currently GitHub or Gitee.
-Model hosts, release services, and website hosting systems receive the network
-information needed to serve your
-requests and may keep their own access logs.
+Beyond the features you choose, the app can make the following connections
+without any action from you:
+
+- On Windows, a standalone installation that keeps automatic updates enabled
+  checks for updates during startup when the update mode is set to install on the
+  next launch, which is the default. A discovered update is downloaded
+  automatically and installed the next time the app starts. The check repeats
+  about every 24 hours while the app keeps running. It contacts the selected
+  release service, currently GitHub or Gitee.
+- On macOS, the app uses the Sparkle update component, which starts a background
+  update check shortly after the app launches and repeats it on its own schedule.
+  It contacts the same release service.
+- When you are signed in to an account, the app contacts the official service at
+  startup to refresh the session. If cloud settings synchronization is enabled on
+  the device, it also synchronizes cloud settings at startup and repeats that
+  synchronization about every 30 minutes.
+- When the recognition model assets are not present on the device, the app may
+  download them from the model host, currently ModelScope, during startup or
+  when you first use recognition. These requests do not include your screenshots.
+
+Official standalone release builds are compiled with automatic update checks
+disabled, so they do not contact GitHub or Gitee and do not download or install
+updates on their own. You can still download a new version manually and install
+it yourself. Builds you compile yourself keep the default behavior described
+above unless you configure the `SNOW_SHOT_DISABLE_UPDATE_CHECKS` build option.
+Model hosts, release services, the official service, and website hosting systems
+receive the network information needed to serve your requests and may keep their
+own access logs.
 
 ## Your choices and privacy requests
 

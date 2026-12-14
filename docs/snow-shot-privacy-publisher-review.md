@@ -1,6 +1,6 @@
 # Privacy policy publisher review
 
-Reviewed against the application and backend source on October 19, 2026.
+Reviewed against the application and backend source on December 14, 2026.
 
 These notes are for the publisher. The English and Simplified Chinese policies
 are written for users; this appendix stays in the app repository and is not part
@@ -71,6 +71,7 @@ public wording aligned with these facts as the service changes.
 | Training | Whether the operator reuses submitted content and the contractual terms applying to each upstream product plan. |
 | Deletion requests | How records are located for an email request, verification, applicable exceptions, response process, and backup expiry. |
 | Public page | Approved text and revision date, working English/Chinese URLs, and a monitored privacy mailbox. |
+| Automatic connections | The public policy now lists the automatic outbound requests: Windows standalone update checks during startup (24-hour repeat), macOS Sparkle startup checks, session refresh against the official service at startup when signed in, cloud settings synchronization at startup and every 30 minutes when enabled on the device, and ModelScope recognition model downloads when assets are missing, during startup or first use. Official standalone release builds compile with `SNOW_SHOT_DISABLE_UPDATE_CHECKS=ON`, so they skip the update checks. Confirm that the submitted build and the published wording describe the same behavior. |
 
 Alibaba Cloud's published privacy notice describes provider data handling, but
 terms vary by site and product plan. Its international retention policy also
