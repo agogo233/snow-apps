@@ -668,6 +668,8 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     "${SNOW_SHOT_ICON_MANIFEST}"
     "${SNOW_SHOT_ICON_MANIFEST_BUILDER}"
     "${SNOW_SHOT_ICON_PACK_GENERATOR}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/app-icon.svg"
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/app-icon-titlebar.svg"
     ${SNOW_SHOT_ICON_ASSETS}
 )
 
@@ -1305,17 +1307,12 @@ target_sources(snow_shot_settings PRIVATE
     src/presentation/components/clouduploadsettingswidget.cpp)
 target_link_libraries(snow_shot_settings PUBLIC snow_shot_permissions snow_shot_login_item
     snow_shot_store_lifecycle)
-qt_add_resources(snow_shot_settings "snow_shot_about_assets"
-    PREFIX "/snow_shot/about"
-    BASE "resources/about"
-    FILES resources/about/illustration.svg
-)
 target_compile_definitions(snow_shot_settings PRIVATE
     SNOW_SHOT_WEBSITE_URL="${SNOW_SHOT_WEBSITE_URL}"
     SNOW_SHOT_PROJECT_URL="${SNOW_SHOT_PROJECT_URL}"
     SNOW_SHOT_QQ_GROUP_4_URL="${SNOW_SHOT_QQ_GROUP_4_URL}"
 )
-target_link_libraries(snow_shot_settings PRIVATE snow_shot_image_codec Qt6::Svg Qt6::Network snow_shot_administrator)
+target_link_libraries(snow_shot_settings PRIVATE snow_shot_image_codec Qt6::Network snow_shot_administrator)
 add_library(snow_shot_global_mouse STATIC
     include/snow_shot/presentation/globalmousemanager.h
     include/snow_shot/presentation/globalmousegesture.h
@@ -3440,6 +3437,13 @@ if(SNOW_SHOT_BUILD_TESTS)
     snow_shot_add_translations(snow-shot-about-page-tests)
     snow_shot_import_offscreen_platform(snow-shot-about-page-tests)
     add_test(NAME snow-shot-about-page-tests COMMAND snow-shot-about-page-tests)
+    add_test(NAME snow-shot-about-mixed-dpi-tests
+        COMMAND snow-shot-about-page-tests --mixed-dpi-only
+            -platform offscreen:configfile=pinned_mixed_dpi_screens.json)
+    set_tests_properties(snow-shot-about-mixed-dpi-tests PROPERTIES
+        LABELS "unit" TIMEOUT 60 WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/tests"
+        ENVIRONMENT_MODIFICATION
+            "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>;QT_SCREEN_SCALE_FACTORS=unset:;QT_SCALE_FACTOR=unset:")
     add_test(NAME snow-shot-about-website-links-tests
         COMMAND snow-shot-about-page-tests --website-links-only)
     target_link_libraries(snow-shot-about-page-tests PRIVATE snow_shot_updates)
@@ -5123,6 +5127,7 @@ if(SNOW_SHOT_BUILD_TESTS)
         snow_shot_window_shortcuts
         ant_design_qt
         Qt6::Widgets
+        Qt6::Test
     )
     add_test(
         NAME snow-shot-screenshot-history-tests
@@ -12646,6 +12651,17 @@ if(APPLE)
 endif()
 
 if(SNOW_SHOT_BUILD_TESTS)
+    add_executable(snow-shot-videotoolbox-timing-tests tests/videotoolbox_timing_tests.cpp)
+    target_include_directories(snow-shot-videotoolbox-timing-tests PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/../cmake/vcpkg-overlay-ports/ffmpeg")
+    target_link_libraries(snow-shot-videotoolbox-timing-tests PRIVATE PkgConfig::SNOW_SHOT_FFMPEG)
+    set_target_properties(snow-shot-videotoolbox-timing-tests PROPERTIES AUTOMOC OFF AUTORCC OFF)
+    add_test(NAME snow-shot-videotoolbox-timing-tests COMMAND snow-shot-videotoolbox-timing-tests)
+    if(WIN32)
+        set_tests_properties(snow-shot-videotoolbox-timing-tests PROPERTIES
+            ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${SNOW_FFMPEG_ROOT}/bin")
+    endif()
+
     add_executable(snow-shot-pinned-placement-tests tests/pinned_placement_tests.cpp
         src/presentation/pinned/screenshotpinnednativegeometrycontroller.cpp
         src/presentation/pinned/screenshotpinnedresizegeometry.cpp)
