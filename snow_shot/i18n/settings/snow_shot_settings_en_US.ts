@@ -1035,6 +1035,33 @@
         </message>
     </context>
     <context>
+        <name>ImageEditingToolbarEditorSettingsWidget</name>
+        <message>
+            <source>Drag tools here to hide them from the image editing toolbar</source>
+            <translation>Drag tools here to hide them from the image editing toolbar</translation>
+        </message>
+        <message>
+            <source>Drop beside a tool to create a position. Drop above a tool to stack it. The bottom tool stays on the main toolbar row</source>
+            <translation>Drop beside a tool to create a position. Drop above a tool to stack it. The bottom tool stays on the main toolbar row</translation>
+        </message>
+        <message>
+            <source>Hidden image editing toolbar tools</source>
+            <translation>Hidden image editing toolbar tools</translation>
+        </message>
+        <message>
+            <source>Hidden tools</source>
+            <translation>Hidden tools</translation>
+        </message>
+        <message>
+            <source>Image editing toolbar preview</source>
+            <translation>Image editing toolbar preview</translation>
+        </message>
+        <message>
+            <source>No hidden tools</source>
+            <translation>No hidden tools</translation>
+        </message>
+    </context>
+    <context>
         <name>LoginItemService</name>
         <message>
             <source>A launch-at-login change is already in progress</source>
@@ -1128,6 +1155,14 @@
         <message>
             <source>Annotation mode</source>
             <translation>Annotation mode</translation>
+        </message>
+        <message>
+            <source>Apply crop</source>
+            <translation>Apply crop</translation>
+        </message>
+        <message>
+            <source>Cancel crop</source>
+            <translation>Cancel crop</translation>
         </message>
         <message>
             <source>Cancel screenshot</source>
@@ -1453,6 +1488,18 @@
         <message>
             <source>Hidden wheel menu tools</source>
             <translation>Hidden wheel menu tools</translation>
+        </message>
+        <message>
+            <source>Large</source>
+            <translation>Large</translation>
+        </message>
+        <message>
+            <source>Medium</source>
+            <translation>Medium</translation>
+        </message>
+        <message>
+            <source>Small</source>
+            <translation>Small</translation>
         </message>
         <message>
             <source>Wheel menu preview</source>
@@ -2014,6 +2061,10 @@
             <translation>Applies when Normal screenshot is selected</translation>
         </message>
         <message>
+            <source>Apply crop</source>
+            <translation>Apply crop</translation>
+        </message>
+        <message>
             <source>Apply to recognized text when editing or copying</source>
             <translation>Apply to recognized text when editing or copying</translation>
         </message>
@@ -2226,8 +2277,16 @@
             <translation>Brush mosaic</translation>
         </message>
         <message>
+            <source>Button size</source>
+            <translation>Button size</translation>
+        </message>
+        <message>
             <source>Cancel</source>
             <translation>Cancel</translation>
+        </message>
+        <message>
+            <source>Cancel crop</source>
+            <translation>Cancel crop</translation>
         </message>
         <message>
             <source>Cancel screenshot</source>
@@ -2444,6 +2503,10 @@
         <message>
             <source>Choose the size of the screenshot, pinned, and recording toolbars</source>
             <translation>Choose the size of the screenshot, pinned, and recording toolbars</translation>
+        </message>
+        <message>
+            <source>Choose the size of the wheel menu buttons and icons</source>
+            <translation>Choose the size of the wheel menu buttons and icons</translation>
         </message>
         <message>
             <source>Choose the source language or detect it automatically</source>
@@ -2826,6 +2889,10 @@
             <translation>Customize floating toolbar tools</translation>
         </message>
         <message>
+            <source>Customize the image editing action toolbar</source>
+            <translation>Customize the image editing action toolbar</translation>
+        </message>
+        <message>
             <source>Customize the main interface, toolbar rows and custom tray menu</source>
             <translation>Customize the main interface, toolbar rows and custom tray menu</translation>
         </message>
@@ -3048,6 +3115,10 @@
         <message>
             <source>Drag tools to reorder, group, or hide them on the floating toolbar</source>
             <translation>Drag tools to reorder, group, or hide them on the floating toolbar</translation>
+        </message>
+        <message>
+            <source>Drag tools to reorder, stack, or hide them on the image editing toolbar</source>
+            <translation>Drag tools to reorder, stack, or hide them on the image editing toolbar</translation>
         </message>
         <message>
             <source>Draw a dashed crosshair at the pointer while guides are enabled</source>
@@ -3456,6 +3527,14 @@
         <message>
             <source>Image editing</source>
             <translation>Image editing</translation>
+        </message>
+        <message>
+            <source>Image editing action toolbar</source>
+            <translation>Image editing action toolbar</translation>
+        </message>
+        <message>
+            <source>Image editing toolbar settings</source>
+            <translation>Image editing toolbar settings</translation>
         </message>
         <message>
             <source>Image export</source>
@@ -3872,10 +3951,6 @@
         <message>
             <source>Mouse combinations for screenshot actions</source>
             <translation>Mouse combinations for screenshot actions</translation>
-        </message>
-        <message>
-            <source>Mouse effects frame rate</source>
-            <translation>Mouse effects frame rate</translation>
         </message>
         <message>
             <source>Mouse gestures for screenshots and pinned windows</source>
@@ -4966,10 +5041,6 @@
             <translation>Set how much Ctrl+mouse wheel changes pinned window opacity</translation>
         </message>
         <message>
-            <source>Set how often mouse positions are sampled for effects such as trails. Sampling runs at least as fast as video</source>
-            <translation>Set how often mouse positions are sampled for effects such as trails. Sampling runs at least as fast as video</translation>
-        </message>
-        <message>
             <source>Set quality for image files saved outside the Snow Shot dialog</source>
             <translation>Set quality for image files saved outside the Snow Shot dialog</translation>
         </message>
@@ -5932,10 +6003,6 @@
         <message>
             <source>Zip archives (*.zip);;All files (*.*)</source>
             <translation>Zip archives (*.zip);;All files (*.*)</translation>
-        </message>
-        <message>
-            <source>fps</source>
-            <translation>fps</translation>
         </message>
         <message>
             <source>px</source>

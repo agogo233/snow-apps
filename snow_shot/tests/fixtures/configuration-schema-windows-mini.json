@@ -1657,6 +1657,20 @@
       "allowedStringValues": [],
       "defaultJsonType": 2,
       "defaultStringIsNull": false,
+      "defaultValue": 30,
+      "integerRange": [
+        1,
+        30,
+        1
+      ],
+      "key": "screen_recording/webcam_frame_rate",
+      "maximumListItems": -1,
+      "valueKind": "Integer"
+    },
+    {
+      "allowedStringValues": [],
+      "defaultJsonType": 2,
+      "defaultStringIsNull": false,
       "defaultValue": 48,
       "integerRange": [
         0,
@@ -3392,6 +3406,26 @@
       "defaultStringIsNull": false,
       "defaultValue": [],
       "integerRange": null,
+      "key": "pin_to_screen_shortcuts/apply_crop",
+      "maximumListItems": 2,
+      "valueKind": "ShortcutList"
+    },
+    {
+      "allowedStringValues": [],
+      "defaultJsonType": 4,
+      "defaultStringIsNull": false,
+      "defaultValue": [],
+      "integerRange": null,
+      "key": "pin_to_screen_shortcuts/cancel_crop",
+      "maximumListItems": 2,
+      "valueKind": "ShortcutList"
+    },
+    {
+      "allowedStringValues": [],
+      "defaultJsonType": 4,
+      "defaultStringIsNull": false,
+      "defaultValue": [],
+      "integerRange": null,
       "key": "pin_to_screen_shortcuts/show_all_windows",
       "maximumListItems": 2,
       "valueKind": "ShortcutList"
@@ -4064,6 +4098,49 @@
       },
       "integerRange": null,
       "key": "screenshot_toolbar/layout",
+      "maximumListItems": -1,
+      "valueKind": "Structured"
+    },
+    {
+      "allowedStringValues": [],
+      "defaultJsonType": 5,
+      "defaultStringIsNull": false,
+      "defaultValue": {
+        "hidden": [
+          "text-recognition"
+        ],
+        "positions": [
+          [
+            "pin-to-screen"
+          ],
+          [
+            "separator"
+          ],
+          [
+            "upload-to-cloud",
+            "print",
+            "quick-save",
+            "save-as-file"
+          ],
+          [
+            "copy"
+          ],
+          [
+            "crop-rows"
+          ],
+          [
+            "crop-columns"
+          ],
+          [
+            "expand-rows"
+          ],
+          [
+            "expand-columns"
+          ]
+        ]
+      },
+      "integerRange": null,
+      "key": "image_editing/action_tools_layout",
       "maximumListItems": -1,
       "valueKind": "Structured"
     },
@@ -6613,6 +6690,26 @@
       },
       "integerRange": null,
       "key": "pin_to_screen_mouse/pan_crop",
+      "maximumListItems": -1,
+      "valueKind": "Structured"
+    },
+    {
+      "allowedStringValues": [],
+      "defaultJsonType": 5,
+      "defaultStringIsNull": false,
+      "defaultValue": {},
+      "integerRange": null,
+      "key": "pin_to_screen_mouse/apply_crop",
+      "maximumListItems": -1,
+      "valueKind": "Structured"
+    },
+    {
+      "allowedStringValues": [],
+      "defaultJsonType": 5,
+      "defaultStringIsNull": false,
+      "defaultValue": {},
+      "integerRange": null,
+      "key": "pin_to_screen_mouse/cancel_crop",
       "maximumListItems": -1,
       "valueKind": "Structured"
     },

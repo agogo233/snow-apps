@@ -77,6 +77,7 @@ class ScreenshotOverlayWindow final : public QWidget {
     void setSelectionCenterGuideLineColor(const QColor& color);
     void setSelectionGridGuide(const QRectF& bounds, const QColor& color);
     [[nodiscard]] QRectF screenshotSelection() const;
+    [[nodiscard]] std::optional<QPointF> selectionGuideCenter() const;
     void clearScreenshotGuideLines();
     void setScreenshotSelection(const QRectF& selection, bool handlesVisible, int cornerRadius,
                                 int shadowWidth = 0,
@@ -88,10 +89,6 @@ class ScreenshotOverlayWindow final : public QWidget {
                                      const QPointF& cursorGlobal = {});
     void setSelectionDraft(const QPainterPath& path, const QVector<QPointF>& vertices);
     void clearScreenshotSelection();
-    void setScreenshotSelectionRegion(const ScreenshotRegionGeometry& region,
-                                      const ScreenshotRegionGeometry& confirmed,
-                                      const QRectF& marquee, bool subtracting,
-                                      const QColor& danger);
     [[nodiscard]] bool hasScreenshotSelection() const;
     [[nodiscard]] bool screenshotSelectionHandlesVisible() const;
     void setScreenshotSelectionBorderVisible(bool visible);
@@ -113,10 +110,8 @@ class ScreenshotOverlayWindow final : public QWidget {
         const QRect& localSelection,
         ScreenshotScrollingRecognitionMode mode = ScreenshotScrollingRecognitionMode::Vertical,
         const QSize& captureViewportSize = {});
-    void updateScrollingThumbnail(const QImage& previewImage, const QSize& sourceSize,
-                                  ScreenshotScrollingStitchChange change,
-                                  ScreenshotScrollingTrimRange trim, bool replacePreview = false,
-                                  int replacedPreviewRows = 0);
+    void updateScrollingThumbnail(const ScreenshotScrollingPreviewUpdate& preview,
+                                  ScreenshotScrollingTrimRange trim);
     void reanchorScrollingThumbnail(const QRect& localSelection);
     void clearScrollingThumbnail();
     [[nodiscard]] QWidget* scrollingThumbnailWindow() const;

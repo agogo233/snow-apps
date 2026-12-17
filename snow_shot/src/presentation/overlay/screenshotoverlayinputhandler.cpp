@@ -223,7 +223,7 @@ bool ScreenshotOverlayInputHandler::handleEffectDoubleClick(ScreenshotOverlayWin
 
 ScreenshotSelectionDragMode ScreenshotOverlayInputHandler::selectionResizeDragModeAtCanvasPosition(
     const QPointF& canvasPosition) const {
-    if (!m_context.interaction.canResizeSelection()) {
+    if (!m_context.interaction.canResizeSelectionFromBorder()) {
         return ScreenshotSelectionDragMode::None;
     }
     return dragModeForVirtualPosition(canvasPosition, true);
@@ -927,7 +927,7 @@ bool ScreenshotOverlayInputHandler::handleWheel(ScreenshotOverlayWindow* overlay
     const int deltaY =
         !event.pixelDelta().isNull() ? event.pixelDelta().y() : event.angleDelta().y();
     if (deltaY && canvas && m_context.interaction.activeTool() == ScreenshotActiveTool::Bracket &&
-        canvas->canvasBracketStyle().symbolType != SnowCanvasSymbolType::Bracket)
+        canvas->canvasStyleToolbarState().bracketStyle.symbolType != SnowCanvasSymbolType::Bracket)
         return event.modifiers() == Qt::NoModifier &&
                m_context.actions.stepStrokeWidth(deltaY > 0 ? 1 : -1);
     if (deltaY != 0 &&
@@ -1679,7 +1679,7 @@ bool ScreenshotOverlayInputHandler::canActivateRegionOperationShortcut() const {
 }
 
 void ScreenshotOverlayInputHandler::beginRegionOperation(bool subtract) {
-    if (m_context.interaction.scrollingCapture() || m_context.interaction.dragging() ||
+    if (!m_context.interaction.canEditSelectionProperties() || m_context.interaction.dragging() ||
         !m_context.selection.hasPixelSelection())
         return;
     resetTransientShortcuts();
@@ -1768,7 +1768,7 @@ bool ScreenshotOverlayInputHandler::customRegionInputActive() const {
 }
 
 void ScreenshotOverlayInputHandler::setRegionType(ScreenshotRegionType type) {
-    if (m_context.interaction.scrollingCapture())
+    if (!m_context.interaction.canEditSelectionProperties())
         return;
     static_cast<void>(cancelEffectDrag());
     if (type == m_context.selection.regionType())

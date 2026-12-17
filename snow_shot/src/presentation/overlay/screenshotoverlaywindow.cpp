@@ -133,9 +133,7 @@ ScreenshotOverlayWindow::ScreenshotOverlayWindow(ScreenshotOverlayEventSink& eve
         snow_shot::presentation::configureCanvasCrosshairCursor(*m_canvas);
         m_screenshotRenderer = std::make_unique<ScreenshotCanvasRenderer>(*m_canvas);
         m_canvas->setCustomRenderer(m_screenshotRenderer.get());
-        m_canvas->setWatermarkRenderArea(QRectF());
-        m_canvas->setSpotlightRenderArea(QRectF());
-        m_canvas->setWheelZoomEnabled(false);
+        m_canvas->setDecorationRenderAreas({QRectF(), QRectF()});
         m_canvas->setInteractionEnabled(false);
         m_canvas->installEventFilter(this);
         m_canvas->setFocusPolicy(Qt::StrongFocus);
@@ -153,8 +151,7 @@ ScreenshotOverlayWindow::~ScreenshotOverlayWindow() {
     setScrollingCaptureMode(false);
     if (m_canvas != nullptr) {
         m_canvas->setTextEditingBounds(std::nullopt);
-        m_canvas->clearWatermarkRenderArea();
-        m_canvas->clearSpotlightRenderArea();
+        m_canvas->setDecorationRenderAreas({});
     }
     if (m_canvas != nullptr && m_canvas->customRenderer() == m_screenshotRenderer.get()) {
         m_canvas->setCustomRenderer(nullptr);
@@ -247,6 +244,10 @@ QRectF ScreenshotOverlayWindow::screenshotSelection() const {
     return m_screenshotRenderer != nullptr ? m_screenshotRenderer->selection() : QRectF();
 }
 
+std::optional<QPointF> ScreenshotOverlayWindow::selectionGuideCenter() const {
+    return m_screenshotRenderer ? m_screenshotRenderer->selectionGuideCenter() : std::nullopt;
+}
+
 void ScreenshotOverlayWindow::clearScreenshotGuideLines() {
     if (m_screenshotRenderer != nullptr) {
         m_screenshotRenderer->clearGuideLines();
@@ -289,18 +290,8 @@ void ScreenshotOverlayWindow::setScreenshotSelectionState(
             std::optional<QRectF>(configuredArea),
         });
     }
-    if (m_screenshotRenderer != nullptr) {
-        ScreenshotSelectionVisualState state = requestedState;
-        state.borderVisible = m_screenshotRenderer->selectionBorderVisible();
-        m_screenshotRenderer->applySelectionState(state);
-    }
-}
-
-void ScreenshotOverlayWindow::setScreenshotSelectionRegion(
-    const ScreenshotRegionGeometry& region, const ScreenshotRegionGeometry& confirmed,
-    const QRectF& marquee, bool subtracting, const QColor& danger) {
     if (m_screenshotRenderer)
-        m_screenshotRenderer->setSelectionRegion(region, confirmed, marquee, subtracting, danger);
+        m_screenshotRenderer->applySelectionState(requestedState);
 }
 
 void ScreenshotOverlayWindow::clearScreenshotSelection() {
@@ -515,14 +506,13 @@ void ScreenshotOverlayWindow::beginScrollingThumbnail(const QRect& localSelectio
 }
 
 void ScreenshotOverlayWindow::updateScrollingThumbnail(
-    const QImage& previewImage, const QSize& sourceSize, ScreenshotScrollingStitchChange change,
-    ScreenshotScrollingTrimRange trim, bool replacePreview, int replacedPreviewRows) {
+    const ScreenshotScrollingPreviewUpdate& preview, ScreenshotScrollingTrimRange trim) {
     if (m_scrollingThumbnail == nullptr) {
         return;
     }
-
-    m_scrollingThumbnail->setStitchedImage(previewImage, sourceSize, change, trim, replacePreview,
-                                           replacedPreviewRows);
+    m_scrollingThumbnail->applyPreview(preview, trim);
+    if (!preview.patch)
+        return;
     layoutScrollingThumbnail();
     if (isVisible() && !m_scrollingThumbnail->isVisible()) {
 #ifdef Q_OS_MACOS

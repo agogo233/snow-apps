@@ -7,6 +7,7 @@
 #include "snow_shot/proxyconfiguration.h"
 #include "snow_shot/selectiontransitionanimation.h"
 #include "snow_shot/storage/floatingtoolbarsettings.h"
+#include "snow_shot/storage/imageeditingtoolbarsettings.h"
 #include "snow_shot/storage/radialmenusettings.h"
 #include "snow_shot/app/edition.h"
 #include "snow_shot/clouduploadconfiguration.h"
@@ -130,6 +131,7 @@ enum class SchemaDefaultFactory : quint8 {
     PicturesDirectory,
     DrawingToolbar,
     PinnedToolbar,
+    ImageEditingToolbar,
     ActionToolbar,
     RecordingToolbar,
     NextSelectionType,
@@ -474,6 +476,9 @@ constexpr SchemaString kFloatingToolbarDropBehaviors[] = {u"pin_to_screen", u"im
                                                           u"image_splitting", u"image_editing"};
 constexpr SchemaAllowedValues kFloatingToolbarDropBehaviorValues = {
     kFloatingToolbarDropBehaviors, std::size(kFloatingToolbarDropBehaviors)};
+constexpr SchemaString kRadialMenuButtonSizes[] = {u"small", u"medium", u"large"};
+constexpr SchemaAllowedValues kRadialMenuButtonSizeValues = {kRadialMenuButtonSizes,
+                                                             std::size(kRadialMenuButtonSizes)};
 constexpr int kConfigurationSchemaVersion = 13;
 constexpr ConfigurationIntegerRange kSchemaRange1{kConfigurationSchemaVersion,
                                                   kConfigurationSchemaVersion, 1};
@@ -587,6 +592,7 @@ constexpr SchemaAllowedValues kRecordingAudioQualityAllowed = {kRecordingAudioQu
                                                                std::size(kRecordingAudioQualities)};
 constexpr ConfigurationIntegerRange kSchemaRange6{100, 2000, 100};
 constexpr ConfigurationIntegerRange kMouseEffectsFrameRateRange{30, 120, 1};
+constexpr ConfigurationIntegerRange kWebcamFrameRateRange{1, 30, 1};
 constexpr ConfigurationIntegerRange kSchemaRange7{32, 128, 8};
 constexpr ConfigurationIntegerRange kSchemaRange8{0, 7, 1};
 constexpr ConfigurationIntegerRange kSchemaRange9{50, 500, 1};
@@ -947,6 +953,8 @@ constexpr SchemaEntryDescriptor kEntryDescriptors[] = {
      ConfigurationValueKind::Structured},
     {u"radial_menu/layout", factoryDefault(SchemaDefaultFactory::RadialMenu),
      ConfigurationValueKind::Structured},
+    {u"radial_menu/button_size", stringDefault(u"medium"), ConfigurationValueKind::String, nullptr,
+     &kRadialMenuButtonSizeValues},
 #if SNOW_SHOT_ENABLE_API_CONFIGURATION
     {u"api_configuration/server_url", stringDefault({}), ConfigurationValueKind::String},
 #endif
@@ -1275,6 +1283,8 @@ constexpr SchemaEntryDescriptor kEntryDescriptors[] = {
      &kSchemaRange8},
     {u"screen_recording/webcam_size", integerDefault(150), ConfigurationValueKind::Integer,
      &kSchemaRange9},
+    {u"screen_recording/webcam_frame_rate", integerDefault(30), ConfigurationValueKind::Integer,
+     &kWebcamFrameRateRange},
     {u"screen_recording/webcam_offset_left", integerDefault(48), ConfigurationValueKind::Integer,
      &kSchemaRange10},
     {u"screen_recording/webcam_offset_bottom", integerDefault(48), ConfigurationValueKind::Integer,
@@ -1541,6 +1551,10 @@ constexpr SchemaEntryDescriptor kEntryDescriptors[] = {
      ConfigurationValueKind::StringList, nullptr, nullptr, 2},
     {u"pin_to_screen_shortcuts/image_compression", emptyArrayDefault(),
      ConfigurationValueKind::StringList, nullptr, nullptr, 2},
+    {u"pin_to_screen_shortcuts/apply_crop", emptyArrayDefault(), ConfigurationValueKind::StringList,
+     nullptr, nullptr, 2},
+    {u"pin_to_screen_shortcuts/cancel_crop", emptyArrayDefault(),
+     ConfigurationValueKind::StringList, nullptr, nullptr, 2},
     {u"pin_to_screen_shortcuts/show_all_windows", emptyArrayDefault(),
      ConfigurationValueKind::StringList, nullptr, nullptr, 2},
     {u"pin_to_screen_shortcuts/hide_other_windows", emptyArrayDefault(),
@@ -1637,6 +1651,8 @@ constexpr SchemaEntryDescriptor kEntryDescriptors[] = {
      nullptr, &kSchemaAllowed37},
     {u"screenshot_toolbar/layout", factoryDefault(SchemaDefaultFactory::DrawingToolbar),
      ConfigurationValueKind::Structured},
+    {u"image_editing/action_tools_layout",
+     factoryDefault(SchemaDefaultFactory::ImageEditingToolbar), ConfigurationValueKind::Structured},
     {u"pin_to_screen/action_tools_layout", factoryDefault(SchemaDefaultFactory::PinnedToolbar),
      ConfigurationValueKind::Structured},
     {u"screenshot_toolbar/action_tools_layout", factoryDefault(SchemaDefaultFactory::ActionToolbar),
@@ -1936,6 +1952,11 @@ QJsonValue materializeFactory(SchemaDefaultFactory factory) {
         return defaultOutputDirectory(QStandardPaths::PicturesLocation);
     case SchemaDefaultFactory::DrawingToolbar:
         return defaultToolbarLayout(defaultDrawingToolbarPositions());
+    case SchemaDefaultFactory::ImageEditingToolbar: {
+        const auto layout = defaultImageEditingToolbarLayout();
+        return QJsonObject{{QStringLiteral("positions"), jsonArray(layout.positions)},
+                           {QStringLiteral("hidden"), jsonArray(layout.hidden)}};
+    }
     case SchemaDefaultFactory::PinnedToolbar:
         return defaultToolbarLayout(defaultPinnedActionToolbarPositions(), true);
     case SchemaDefaultFactory::ActionToolbar:
@@ -3125,6 +3146,11 @@ ConfigurationNormalization ConfigurationSchema::normalize(const QString& key,
     if (key == QStringLiteral("screenshot_toolbar/layout")) {
         return normalizeToolbarLayout(value, kDrawingToolbarItemIds,
                                       defaultDrawingToolbarPositions());
+    }
+    if (key == QStringLiteral("image_editing/action_tools_layout")) {
+        const auto layout = defaultImageEditingToolbarLayout();
+        return normalizeToolbarLayout(value, imageEditingToolbarItemIds(), layout.positions, false,
+                                      layout.hidden, false);
     }
     if (key == QStringLiteral("pin_to_screen/action_tools_layout")) {
         return normalizeToolbarLayout(value, kPinnedActionToolbarItemIds,

@@ -1035,6 +1035,33 @@
         </message>
     </context>
     <context>
+        <name>ImageEditingToolbarEditorSettingsWidget</name>
+        <message>
+            <source>Drag tools here to hide them from the image editing toolbar</source>
+            <translation>將工具拖到此處，即可在影像編輯工具列中隱藏它們</translation>
+        </message>
+        <message>
+            <source>Drop beside a tool to create a position. Drop above a tool to stack it. The bottom tool stays on the main toolbar row</source>
+            <translation>拖放到工具旁可建立新位置；拖放到工具上方可將其堆疊。最下方的工具會保留在主工具列上</translation>
+        </message>
+        <message>
+            <source>Hidden image editing toolbar tools</source>
+            <translation>隱藏的影像編輯工具列工具</translation>
+        </message>
+        <message>
+            <source>Hidden tools</source>
+            <translation>隱藏的工具</translation>
+        </message>
+        <message>
+            <source>Image editing toolbar preview</source>
+            <translation>影像編輯工具列預覽</translation>
+        </message>
+        <message>
+            <source>No hidden tools</source>
+            <translation>沒有隱藏的工具</translation>
+        </message>
+    </context>
+    <context>
         <name>LoginItemService</name>
         <message>
             <source>A launch-at-login change is already in progress</source>
@@ -1128,6 +1155,14 @@
         <message>
             <source>Annotation mode</source>
             <translation>標註模式</translation>
+        </message>
+        <message>
+            <source>Apply crop</source>
+            <translation>套用裁剪</translation>
+        </message>
+        <message>
+            <source>Cancel crop</source>
+            <translation>取消裁剪</translation>
         </message>
         <message>
             <source>Cancel screenshot</source>
@@ -1453,6 +1488,18 @@
         <message>
             <source>Hidden wheel menu tools</source>
             <translation>輪盤選單的隱藏工具</translation>
+        </message>
+        <message>
+            <source>Large</source>
+            <translation>大</translation>
+        </message>
+        <message>
+            <source>Medium</source>
+            <translation>中</translation>
+        </message>
+        <message>
+            <source>Small</source>
+            <translation>小</translation>
         </message>
         <message>
             <source>Wheel menu preview</source>
@@ -2014,6 +2061,10 @@
             <translation>選取「一般截圖」時生效</translation>
         </message>
         <message>
+            <source>Apply crop</source>
+            <translation>套用裁剪</translation>
+        </message>
+        <message>
             <source>Apply to recognized text when editing or copying</source>
             <translation>編輯或複製辨識文字時套用</translation>
         </message>
@@ -2226,8 +2277,16 @@
             <translation>畫筆馬賽克</translation>
         </message>
         <message>
+            <source>Button size</source>
+            <translation>按鈕大小</translation>
+        </message>
+        <message>
             <source>Cancel</source>
             <translation>取消</translation>
+        </message>
+        <message>
+            <source>Cancel crop</source>
+            <translation>取消裁剪</translation>
         </message>
         <message>
             <source>Cancel screenshot</source>
@@ -2444,6 +2503,10 @@
         <message>
             <source>Choose the size of the screenshot, pinned, and recording toolbars</source>
             <translation>選擇截圖、固定到螢幕與螢幕錄製工具列大小</translation>
+        </message>
+        <message>
+            <source>Choose the size of the wheel menu buttons and icons</source>
+            <translation>選擇輪盤選單中按鈕和圖示的大小</translation>
         </message>
         <message>
             <source>Choose the source language or detect it automatically</source>
@@ -2826,6 +2889,10 @@
             <translation>自訂浮動工具列中的工具</translation>
         </message>
         <message>
+            <source>Customize the image editing action toolbar</source>
+            <translation>自訂影像編輯操作工具列</translation>
+        </message>
+        <message>
             <source>Customize the main interface, toolbar rows and custom tray menu</source>
             <translation>自訂主介面、工具列與自訂系統匣選單</translation>
         </message>
@@ -3048,6 +3115,10 @@
         <message>
             <source>Drag tools to reorder, group, or hide them on the floating toolbar</source>
             <translation>拖曳工具可調整浮動工具列中的順序、分組或隱藏工具</translation>
+        </message>
+        <message>
+            <source>Drag tools to reorder, stack, or hide them on the image editing toolbar</source>
+            <translation>拖曳工具可在影像編輯工具列中調整順序、堆疊或隱藏工具</translation>
         </message>
         <message>
             <source>Draw a dashed crosshair at the pointer while guides are enabled</source>
@@ -3456,6 +3527,14 @@
         <message>
             <source>Image editing</source>
             <translation>影像編輯</translation>
+        </message>
+        <message>
+            <source>Image editing action toolbar</source>
+            <translation>影像編輯操作工具列</translation>
+        </message>
+        <message>
+            <source>Image editing toolbar settings</source>
+            <translation>影像編輯工具列設定</translation>
         </message>
         <message>
             <source>Image export</source>
@@ -3872,10 +3951,6 @@
         <message>
             <source>Mouse combinations for screenshot actions</source>
             <translation>截圖操作的滑鼠組合</translation>
-        </message>
-        <message>
-            <source>Mouse effects frame rate</source>
-            <translation>滑鼠效果影格率</translation>
         </message>
         <message>
             <source>Mouse gestures for screenshots and pinned windows</source>
@@ -4966,10 +5041,6 @@
             <translation>設定 Ctrl+滑鼠滾輪調整固定到螢幕視窗不透明度的步長</translation>
         </message>
         <message>
-            <source>Set how often mouse positions are sampled for effects such as trails. Sampling runs at least as fast as video</source>
-            <translation>設定滑鼠軌跡等效果的位置取樣頻率。取樣頻率不會低於影片影格率</translation>
-        </message>
-        <message>
             <source>Set quality for image files saved outside the Snow Shot dialog</source>
             <translation>設定在 Snow Shot 對話框以外儲存的影像檔案品質</translation>
         </message>
@@ -5932,10 +6003,6 @@
         <message>
             <source>Zip archives (*.zip);;All files (*.*)</source>
             <translation>Zip 壓縮檔 (*.zip);;所有檔案 (*.*)</translation>
-        </message>
-        <message>
-            <source>fps</source>
-            <translation>影格/秒</translation>
         </message>
         <message>
             <source>px</source>

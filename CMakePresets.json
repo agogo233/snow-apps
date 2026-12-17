@@ -57,8 +57,7 @@
         "SNOW_APPS_RELEASE_STATIC": "OFF",
         "SNOW_APPS_PACKAGE_SNOW_SHOT": "OFF",
         "SNOW_APPS_API_BASE_URL": "http://localhost:5101",
-        "SNOW_IMAGE_PROFILE": "full",
-        "SNOW_IMAGE_DEFAULT_LINKAGE": "static"
+        "SNOW_IMAGE_PROFILE": "full"
       }
     },
     {
@@ -74,8 +73,7 @@
         "SNOW_APPS_RELEASE_STATIC": "OFF",
         "SNOW_APPS_PACKAGE_SNOW_SHOT": "OFF",
         "SNOW_APPS_API_BASE_URL": "https://snowshot.top",
-        "SNOW_IMAGE_PROFILE": "full",
-        "SNOW_IMAGE_DEFAULT_LINKAGE": "static"
+        "SNOW_IMAGE_PROFILE": "full"
       }
     },
     {
@@ -99,8 +97,7 @@
         "SNOW_APPS_RELEASE_STATIC": "OFF",
         "SNOW_APPS_PACKAGE_SNOW_SHOT": "OFF",
         "SNOW_APPS_API_BASE_URL": "https://test.snowshot.top",
-        "SNOW_IMAGE_PROFILE": "full",
-        "SNOW_IMAGE_DEFAULT_LINKAGE": "static"
+        "SNOW_IMAGE_PROFILE": "full"
       }
     },
     {
@@ -126,7 +123,6 @@
         "SNOW_APPS_PACKAGE_SNOW_SHOT": "ON",
         "SNOW_APPS_API_BASE_URL": "https://snowshot.top",
         "SNOW_IMAGE_PROFILE": "redistributable",
-        "SNOW_IMAGE_DEFAULT_LINKAGE": "static",
         "SNOW_SHOT_DISABLE_UPDATE_CHECKS": "ON"
       }
     },
@@ -174,7 +170,6 @@
         "SNOW_APPS_ENABLE_RELEASE_SIZE_OPTIMIZATION": "OFF",
         "SNOW_MACOS_CODESIGN_IDENTITY": "AUTO",
         "SNOW_IMAGE_PROFILE": "redistributable",
-        "SNOW_IMAGE_DEFAULT_LINKAGE": "static",
         "SNOW_APPS_BUILD_SNOW_SHOT_MINI": "ON"
       }
     },
@@ -383,7 +378,6 @@
         "SNOW_APPS_PACKAGE_SNOW_SHOT": "OFF",
         "SNOW_APPS_API_BASE_URL": "https://test.snowshot.top",
         "SNOW_IMAGE_PROFILE": "full",
-        "SNOW_IMAGE_DEFAULT_LINKAGE": "static",
         "VCPKG_MANIFEST_FEATURES": "snow-shot;full-codecs"
       }
     },
@@ -401,7 +395,6 @@
         "SNOW_APPS_PACKAGE_SNOW_SHOT": "OFF",
         "SNOW_APPS_API_BASE_URL": "https://snowshot.top",
         "SNOW_IMAGE_PROFILE": "full",
-        "SNOW_IMAGE_DEFAULT_LINKAGE": "static",
         "VCPKG_MANIFEST_FEATURES": "snow-shot;full-codecs"
       }
     },
@@ -428,7 +421,6 @@
         "SNOW_APPS_PACKAGE_SNOW_SHOT": "ON",
         "SNOW_APPS_API_BASE_URL": "https://snowshot.top",
         "SNOW_IMAGE_PROFILE": "redistributable",
-        "SNOW_IMAGE_DEFAULT_LINKAGE": "static",
         "SNOW_APPS_BUILD_SNOW_SHOT_MINI": "ON",
         "SNOW_SHOT_DISABLE_UPDATE_CHECKS": "ON"
       }
