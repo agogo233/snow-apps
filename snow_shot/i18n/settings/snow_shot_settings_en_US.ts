@@ -2165,6 +2165,10 @@
             <translation>Automatically disable when a focused fullscreen window exists</translation>
         </message>
         <message>
+            <source>Automatically downscale exported screenshots based on the display scale factor. Enabling this option will blur the image, so use it with caution</source>
+            <translation>Automatically downscale exported screenshots based on the display scale factor. Enabling this option will blur the image, so use it with caution</translation>
+        </message>
+        <message>
             <source>Automatically select newly created elements</source>
             <translation>Automatically select newly created elements</translation>
         </message>
@@ -2369,10 +2373,6 @@
             <translation>Child elements</translation>
         </message>
         <message>
-            <source>Choose actions that use their usual screenshot workflow</source>
-            <translation>Choose actions that use their usual screenshot workflow</translation>
-        </message>
-        <message>
             <source>Choose an image for Snow Shot's custom tray menu. Native system menus keep their system appearance. Clear the path to remove this skin</source>
             <translation>Choose an image for Snow Shot's custom tray menu. Native system menus keep their system appearance. Clear the path to remove this skin</translation>
         </message>
@@ -2545,10 +2545,6 @@
             <translation>Choose when recognized text can be selected on pinned screenshots</translation>
         </message>
         <message>
-            <source>Choose when to close the screenshot interface and run the action in the background</source>
-            <translation>Choose when to close the screenshot interface and run the action in the background</translation>
-        </message>
-        <message>
             <source>Choose when to play the shutter sound</source>
             <translation>Choose when to play the shutter sound</translation>
         </message>
@@ -2643,6 +2639,10 @@
         <message>
             <source>Close the recording controls when export starts</source>
             <translation>Close the recording controls when export starts</translation>
+        </message>
+        <message>
+            <source>Close the screenshot window after selection and finish the action in the background</source>
+            <translation>Close the screenshot window after selection and finish the action in the background</translation>
         </message>
         <message>
             <source>Close window</source>
@@ -3093,12 +3093,12 @@
             <translation>Download automatically</translation>
         </message>
         <message>
-            <source>Downscale copied and saved screenshots. Auto preserves selections spanning displays with different scaling factors</source>
-            <translation>Downscale copied and saved screenshots. Auto preserves selections spanning displays with different scaling factors</translation>
-        </message>
-        <message>
             <source>Drag annotation tools to reorder them or stack them in the same toolbar position</source>
             <translation>Drag annotation tools to reorder them or stack them in the same toolbar position</translation>
+        </message>
+        <message>
+            <source>Drag from a blank area to select text in a rectangle</source>
+            <translation>Drag from a blank area to select text in a rectangle</translation>
         </message>
         <message>
             <source>Drag pinned tools to reorder them or stack them in the same toolbar position</source>
@@ -3333,6 +3333,10 @@
             <translation>Focused window and current display</translation>
         </message>
         <message>
+            <source>Follow guide visibility</source>
+            <translation>Follow guide visibility</translation>
+        </message>
+        <message>
             <source>Follow mouse movement</source>
             <translation>Follow mouse movement</translation>
         </message>
@@ -3473,8 +3477,8 @@
             <translation>Hide other windows</translation>
         </message>
         <message>
-            <source>Hide the selection mask, area type hint, and shortcut hints when a silent action is known at the start</source>
-            <translation>Hide the selection mask, area type hint, and shortcut hints when a silent action is known at the start</translation>
+            <source>Hide the mask and hints while selecting an area</source>
+            <translation>Hide the mask and hints while selecting an area</translation>
         </message>
         <message>
             <source>Hide the toolbar near the left or right screen edge. Hover over the edge control to show it again</source>
@@ -4523,6 +4527,10 @@
         <message>
             <source>Rectangle mosaic</source>
             <translation>Rectangle mosaic</translation>
+        </message>
+        <message>
+            <source>Rectangular text selection when text is displayed</source>
+            <translation>Rectangular text selection when text is displayed</translation>
         </message>
         <message>
             <source>Redo</source>
@@ -5865,6 +5873,10 @@
             <translation>Use system proxy</translation>
         </message>
         <message>
+            <source>Use the standard screenshot interface for these actions</source>
+            <translation>Use the standard screenshot interface for these actions</translation>
+        </message>
+        <message>
             <source>Use the theme background until customized. Reset text style to restore it</source>
             <translation>Use the theme background until customized. Reset text style to restore it</translation>
         </message>
@@ -6324,6 +6336,10 @@ Unavailable: %2</translation>
             <translation>Storage migration is in progress</translation>
         </message>
         <message>
+            <source>The default directory already contains %1. Snow Shot cannot merge existing data</source>
+            <translation>The default directory already contains %1. Snow Shot cannot merge existing data</translation>
+        </message>
+        <message>
             <source>The destination does not have enough writable disk space</source>
             <translation>The destination does not have enough writable disk space</translation>
         </message>
@@ -6334,6 +6350,10 @@ Unavailable: %2</translation>
         <message>
             <source>The new storage directory is active, but some old files could not be removed: %1</source>
             <translation>The new storage directory is active, but some old files could not be removed: %1</translation>
+        </message>
+        <message>
+            <source>The saved storage directory does not match the current directory</source>
+            <translation>The saved storage directory does not match the current directory</translation>
         </message>
         <message>
             <source>The saved storage directory selection could not be read</source>
@@ -6537,6 +6557,10 @@ Unavailable: %2</translation>
         <message>
             <source>Removing old files — %1/%2</source>
             <translation>Removing old files — %1/%2</translation>
+        </message>
+        <message>
+            <source>Restore default directory</source>
+            <translation>Restore default directory</translation>
         </message>
         <message>
             <source>Scanning…</source>

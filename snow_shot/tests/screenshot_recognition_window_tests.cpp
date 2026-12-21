@@ -22,6 +22,7 @@
 #include "widgets/spin.h"
 
 #include <QApplication>
+#include <QBackingStore>
 #include <QClipboard>
 #include <QColorSpace>
 #include <QContextMenuEvent>
@@ -1823,8 +1824,8 @@ void recognitionWindowUsesOrdinaryQtWindowBehavior(bool nativeSurfaceOnly = fals
     int sessionShortcutCalls = 0;
     snow_shot::presentation::WindowShortcutManager::Binding sessionShortcut;
     sessionShortcut.id = QStringLiteral("test.session.shortcut");
-    sessionShortcut.keyCombinations = {
-        QKeyCombination(Qt::NoModifier, Qt::Key_P),
+    sessionShortcut.shortcuts = {
+        snow_shot::shortcuts::resolveShortcut(QKeyCombination(Qt::NoModifier, Qt::Key_P)),
     };
     sessionShortcut.activate = [&sessionShortcutCalls](const auto&) {
         ++sessionShortcutCalls;
@@ -1833,11 +1834,12 @@ void recognitionWindowUsesOrdinaryQtWindowBehavior(bool nativeSurfaceOnly = fals
     int lowerPriorityCopyCalls = 0;
     snow_shot::presentation::WindowShortcutManager::Binding lowerPriorityCopy;
     lowerPriorityCopy.id = QStringLiteral("test.session.copy");
-    lowerPriorityCopy.keyCombinations = {
-        QKeyCombination(Qt::ControlModifier, Qt::Key_C),
+    lowerPriorityCopy.shortcuts = {
+        snow_shot::shortcuts::resolveShortcut(QKeyCombination(Qt::ControlModifier, Qt::Key_C)),
     };
 #ifdef Q_OS_WIN
-    lowerPriorityCopy.keyCombinations.append(QKeyCombination(Qt::ControlModifier, Qt::Key_Insert));
+    lowerPriorityCopy.shortcuts.append(snow_shot::shortcuts::resolveShortcut(
+        QKeyCombination(Qt::ControlModifier, Qt::Key_Insert)));
     lowerPriorityCopy.allowedAdditionalModifiers = Qt::KeypadModifier;
 #endif
     lowerPriorityCopy.priority =
@@ -2496,7 +2498,8 @@ void verifyTextEditorHistoryShortcutsRespectReadOnlyState(
                 "the platform provides a single-key history shortcut");
         const auto combination = bindings.constFirst()[0];
         for (const auto type : {QEvent::ShortcutOverride, QEvent::KeyPress, QEvent::KeyRelease}) {
-            PhysicalKeyEvent event(type, combination.key(), combination.keyboardModifiers());
+            // The editor must keep the native shortcut even at a different physical position.
+            QKeyEvent event(type, combination.key(), combination.keyboardModifiers(), 0x2e, 8, 0);
             QApplication::sendEvent(editor, &event);
         }
     };
@@ -2516,6 +2519,10 @@ void verifyTextEditorHistoryShortcutsRespectReadOnlyState(
     window.setTextEditorEditingEnabled(false);
     requireHistoryBlocked();
     window.setTextEditorEditingEnabled(true);
+    shortcut(QKeySequence::SelectAll);
+    require(editor->textCursor().selectedText() == document.toPlainText(),
+            "native Select All must win over the physical OCR Copy command");
+    editor->moveCursor(QTextCursor::End);
     shortcut(QKeySequence::Undo);
     require(undoCalls == 1 && document.toPlainText() == QStringLiteral("Translation"),
             "reenabling editing restores the Undo callback");
@@ -2843,8 +2850,8 @@ void qrContentsUseStrictRichTextLinksAndPreserveOrder() {
     int sessionShortcutCalls = 0;
     snow_shot::presentation::WindowShortcutManager::Binding sessionShortcut;
     sessionShortcut.id = QStringLiteral("test.qr.screenshot.command");
-    sessionShortcut.keyCombinations = {
-        QKeyCombination(Qt::NoModifier, Qt::Key_P),
+    sessionShortcut.shortcuts = {
+        snow_shot::shortcuts::resolveShortcut(QKeyCombination(Qt::NoModifier, Qt::Key_P)),
     };
     sessionShortcut.activate = [&sessionShortcutCalls](const auto&) {
         ++sessionShortcutCalls;
@@ -2855,8 +2862,8 @@ void qrContentsUseStrictRichTextLinksAndPreserveOrder() {
     int lowerPriorityCopyCalls = 0;
     snow_shot::presentation::WindowShortcutManager::Binding lowerPriorityCopy;
     lowerPriorityCopy.id = QStringLiteral("test.qr.screenshot.copy");
-    lowerPriorityCopy.keyCombinations = {
-        QKeyCombination(Qt::ControlModifier, Qt::Key_C),
+    lowerPriorityCopy.shortcuts = {
+        snow_shot::shortcuts::resolveShortcut(QKeyCombination(Qt::ControlModifier, Qt::Key_C)),
     };
     lowerPriorityCopy.priority =
         snow_shot::presentation::WindowShortcutManager::StandardPriority::ScreenshotShortcut;
@@ -4024,40 +4031,38 @@ void tableTabNavigationPreservesDirectionAndFocus() {
 }
 
 void tableCommandsUsePhysicalKeys() {
-#ifdef Q_OS_MACOS
     auto session = std::make_shared<ScreenshotTableEditingSession>(
         ScreenshotTableDocument::fromPlainText(QStringLiteral("original")));
     ScreenshotTableEditor editor;
     editor.setSession(session);
     editor.show();
-    const auto send = [&](int logical, quint32 physical, Qt::KeyboardModifiers modifiers) {
-        QKeyEvent event(QEvent::KeyPress, logical, modifiers, 1, physical, 0);
+    const auto send = [&](int logical, quint32 scan, quint32 mac, Qt::KeyboardModifiers modifiers) {
+        QKeyEvent event(QEvent::KeyPress, logical, modifiers, scan, mac, 0);
         QApplication::sendEvent(&editor, &event);
     };
-    send(Qt::Key_A, 3, Qt::ControlModifier);
+    send(Qt::Key_A, 0x21, 3, Qt::ControlModifier);
     require(!editor.commandState().hasSelection,
             "the base table view must not select all from a logical A at physical F");
-    send(Qt::Key_Q, 0, Qt::ControlModifier);
+    send(Qt::Key_Q, 0x1e, 0, Qt::ControlModifier);
     require(editor.commandState().hasSelection, "table Select All must use physical A");
     editor.setCurrentIndex(editor.model()->index(0, 0));
     QApplication::clipboard()->setText(QStringLiteral("replacement"));
-    send(Qt::Key_Q, 9, Qt::ControlModifier);
+    send(Qt::Key_Q, 0x2f, 9, Qt::ControlModifier);
     require(session->document.cellText(0, 0) == QStringLiteral("replacement"),
             "table Paste must use physical V");
-    send(Qt::Key_Q, 6, Qt::ControlModifier);
+    send(Qt::Key_Q, 0x2c, 6, Qt::ControlModifier);
     require(session->document.cellText(0, 0) == QStringLiteral("original"),
             "table Undo must use physical Z");
-    send(Qt::Key_Q, 6, Qt::ControlModifier | Qt::ShiftModifier);
+    send(Qt::Key_Q, 0x2c, 6, Qt::ControlModifier | Qt::ShiftModifier);
     require(session->document.cellText(0, 0) == QStringLiteral("replacement"),
             "table Redo must use physical Shift+Z");
     QApplication::clipboard()->setText(QStringLiteral("sentinel"));
-    send(Qt::Key_Q, 8, Qt::ControlModifier);
+    send(Qt::Key_Q, 0x2e, 8, Qt::ControlModifier);
     require(QApplication::clipboard()->text() == QStringLiteral("replacement"),
             "table Copy must use physical C");
-    send(Qt::Key_unknown, 51, Qt::NoModifier);
+    send(Qt::Key_unknown, 0x0e, 51, Qt::NoModifier);
     require(session->document.cellText(0, 0).isEmpty(),
             "table Delete must accept native input with an unknown logical key");
-#endif
 }
 
 void originalImagePreviewUsesDesktopUnits() {
@@ -4227,8 +4232,10 @@ void originalImagePreviewPreservesSelectionAndOwnerLifecycle() {
     window->refreshOriginalImagePreview();
     window->setOriginalImagePreviewSuppressed(true);
     require(preview->isHidden(), "interaction suppression must hide the preview immediately");
-    requirePreviewDestroyed(
-        "interaction suppression destroys the preview despite queued refreshes");
+    flush();
+    require(preview && preview->isHidden() &&
+                (!preview->backingStore() || preview->backingStore()->size().isEmpty()),
+            "queued refreshes must leave a suppressed comparison empty");
     window->setOriginalImagePreviewEnabled(false);
     window->setOriginalImagePreviewSuppressed(false);
     requirePreviewDestroyed("suppression end cannot create a disabled preview");
@@ -4281,11 +4288,22 @@ void originalImagePreviewPreservesSelectionAndOwnerLifecycle() {
     requirePreviewDestroyed("failed presentation must not retain a newly created hidden preview");
     window->setOriginalImagePreviewProvider({}, window);
     requirePreviewVisible("recovering from failed presentation creates a valid preview");
-    const QPointer<ScreenshotOriginalImagePreviewWindow> retiredPreview = preview;
+    const QPointer<ScreenshotOriginalImagePreviewWindow> suspendedPreview = preview;
+    const auto id = preview->internalWinId();
+    window->refreshOriginalImagePreview();
     window->setOriginalImagePreviewSuppressed(true);
+    const QColor replacement(33, 145, 78);
+    input.fill(replacement);
+    window->setOriginalImagePreviewSource(input, selection);
+    flush();
+    require(preview && preview->isHidden(), "a new source must respect pending suppression");
     window->setOriginalImagePreviewSuppressed(false);
-    requirePreviewVisible("ending suppression before deferred deletion creates a fresh preview");
-    require(retiredPreview.isNull(), "a retired preview must never be reused by a queued refresh");
+    requirePreviewVisible("ending suppression restores the comparison");
+    require(suspendedPreview == preview, "temporary suppression must reuse the preview widget");
+    require(preview->grab().toImage().pixelColor(40, 12) == replacement,
+            "the suspended preview resumes with the latest source");
+    if (QGuiApplication::platformName() == QStringLiteral("offscreen"))
+        require(id && preview->internalWinId() == id, "reuse the offscreen comparison surface");
     window->refreshOriginalImagePreview();
     delete window;
     require(preview.isNull(), "destroying results destroys the separate preview");

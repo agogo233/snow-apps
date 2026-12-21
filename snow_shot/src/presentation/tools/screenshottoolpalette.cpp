@@ -1,7 +1,7 @@
 #include "snow_shot/presentation/recordinginputs.h"
 #include "snow_shot/presentation/screenshotcapturecommands.h"
 #include "snow_shot/presentation/screenshotcanvastools.h"
-#include "snow_shot/shortcuts/shortcutbinding.h"
+#include "snow_shot/shortcuts/shortcutresolver.h"
 #include "snow_shot/presentation/components/windowconfirmation.h"
 #include "snow_shot/shortcuts/annotationoptionshortcut.h"
 #include "snow_shot/presentation/screenshottoolpalette.h"
@@ -1797,6 +1797,7 @@ bool ScreenshotToolPalette::setSecondaryToolbarVisibility(bool actionToolbarVisi
     }
 
     const bool ocrVisible = m_activeTool == Tool::Ocr || m_activeTool == Tool::TextTranslation;
+    const bool copyAfterRecognitionVisible = m_activeTool == Tool::Ocr;
     const bool targetLanguageVisible = m_activeTool == Tool::TextTranslation;
     const bool documentVisible = m_activeTool == Tool::Document;
     const bool tableVisible = m_activeTool == Tool::Table;
@@ -1816,6 +1817,8 @@ bool ScreenshotToolPalette::setSecondaryToolbarVisibility(bool actionToolbarVisi
          m_showOriginalImageButton->isHidden() == !originalVisible) &&
         (m_moveActionControls == nullptr || m_moveActionControls->isHidden() == !moveVisible) &&
         (m_textEditButton == nullptr || m_textEditButton->isHidden() == !ocrVisible) &&
+        (m_copyAfterRecognitionCheckbox == nullptr ||
+         m_copyAfterRecognitionCheckbox->isHidden() == !copyAfterRecognitionVisible) &&
         (m_textTargetLanguageSelect == nullptr ||
          m_textTargetLanguageSelect->isHidden() == !targetLanguageVisible) &&
         (m_textTranslationServiceSelect == nullptr ||
@@ -1862,6 +1865,10 @@ bool ScreenshotToolPalette::setSecondaryToolbarVisibility(bool actionToolbarVisi
     }
     setStyleToolbarSpacingVisible(m_jumpToTranslationPageLeadingSpacer,
                                   ocrVisible && m_jumpToTranslationPageVisible);
+    if (m_copyAfterRecognitionCheckbox) {
+        m_copyAfterRecognitionCheckbox->setVisible(copyAfterRecognitionVisible);
+        setStyleToolbarSpacingVisible(m_copyAfterRecognitionSpacer, copyAfterRecognitionVisible);
+    }
     if (m_textResetButton != nullptr) {
         m_textResetButton->setVisible(ocrVisible);
     }
@@ -2236,7 +2243,6 @@ void ScreenshotToolPalette::setActiveTool(Tool tool) {
     m_activeTool = tool;
     refreshRecognitionModelSelect();
     setActiveToolButton(toolEntryButton(tool));
-    updateTextRecognitionBusy();
     updateHistoryActionAvailability();
     const bool styleControlsChanged = setStyleControlsActive(tool);
     secondaryContentsEvicted = finishStyleControlsActivation(tool) || secondaryContentsEvicted;
@@ -2314,18 +2320,36 @@ void ScreenshotToolPalette::selectDynamicEntryTool(Tool tool) {
     }
 }
 
-void ScreenshotToolPalette::updateTableQrBusy() {
-    if (m_tableOptionButton != nullptr) {
-        m_tableOptionButton->setBusy(m_tableBusy);
+void ScreenshotToolPalette::refreshRecognitionProgress() {
+    const auto& progress = m_recognition.progress;
+    updateTextRecognitionBusy();
+    if (m_tableButton && !m_tableQrPopover)
+        m_tableButton->setBusy(m_tableQrEntryTool == Tool::Qr ? progress.qr : progress.table);
+    if (m_latexButton)
+        m_latexButton->setBusy(progress.latex);
+    if (m_markdownButton)
+        m_markdownButton->setBusy(progress.markdown);
+    if (m_htmlButton)
+        m_htmlButton->setBusy(progress.html);
+    if (m_documentButton)
+        m_documentButton->setBusy(progress.document);
+    if (m_activeTool == Tool::Document && m_recognitionModelSelect)
+        m_recognitionModelSelect->setLoading(progress.document);
+    refreshTableEditingControls();
+
+    // The entry and open options already have their identities. Progress changes
+    // do not require recomputing group membership, icons, shortcuts or tooltips.
+    const auto mirrorProgress = [this](adqt::widgets::AdButton* button) {
+        if (button)
+            button->setBusy(
+                actionToolState(button->property("screenshotToolbarItemId").toString()).busy);
+    };
+    for (const auto& group : std::as_const(m_actionToolGroups)) {
+        if (group.ownsTrigger || group.trigger == m_tableButton)
+            mirrorProgress(group.trigger);
+        for (auto* option : group.optionButtons)
+            mirrorProgress(option);
     }
-    if (m_qrButton != nullptr) {
-        m_qrButton->setBusy(m_qrBusy);
-    }
-    if (m_tableButton != nullptr) {
-        const bool currentBusy = m_tableQrEntryTool == Tool::Qr ? m_qrBusy : m_tableBusy;
-        m_tableButton->setBusy(m_tableQrPopover != nullptr ? m_tableBusy || m_qrBusy : currentBusy);
-    }
-    refreshActionToolGroups();
 }
 
 void ScreenshotToolPalette::updateTableQrEnabled() {
@@ -3269,9 +3293,26 @@ bool ScreenshotToolPalette::recaptureBusy() const {
     return m_recaptureBusy;
 }
 
-void ScreenshotToolPalette::setOcrBusy(bool busy) {
-    m_ocrBusy = busy;
-    updateTextRecognitionBusy();
+void ScreenshotToolPalette::resetRecognitionState() {
+    for (auto* model :
+         {&m_tableRecognitionModelState, &m_latexRecognitionModelState, &m_conversionModelState})
+        model->clearSession();
+    if (m_recognition != RecognitionState{}) {
+        m_recognition = {};
+        refreshRecognitionProgress();
+        refreshTextEditingControls();
+        refreshTextTranslationServiceSelect();
+        setShowOriginalImage(false);
+        updateHistoryActionAvailability();
+    }
+    refreshRecognitionModelSelect();
+}
+
+void ScreenshotToolPalette::setRecognitionProgress(const ScreenshotRecognitionProgress& progress) {
+    if (m_recognition.progress == progress)
+        return;
+    m_recognition.progress = progress;
+    refreshRecognitionProgress();
 }
 
 void ScreenshotToolPalette::setOcrEnabled(bool enabled) {
@@ -3328,17 +3369,6 @@ void ScreenshotToolPalette::updateScrollingRecognitionButtons() {
     updateButton(m_scrollingHorizontalButton, ScreenshotScrollingRecognitionMode::Horizontal);
 }
 
-void ScreenshotToolPalette::setTableBusy(bool busy) {
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION
-    m_tableBusy = busy;
-    if (m_openSpreadsheetFileButton != nullptr)
-        m_openSpreadsheetFileButton->setEnabled(m_tableEditingAvailable && !busy);
-    updateTableQrBusy();
-#else
-    Q_UNUSED(busy);
-#endif
-}
-
 void ScreenshotToolPalette::setTableEnabled(bool enabled) {
 #if SNOW_SHOT_ENABLE_TABLE_RECOGNITION
     if (m_tableEnabled == enabled) {
@@ -3348,15 +3378,6 @@ void ScreenshotToolPalette::setTableEnabled(bool enabled) {
     updateTableQrEnabled();
 #else
     Q_UNUSED(enabled);
-#endif
-}
-
-void ScreenshotToolPalette::setQrBusy(bool busy) {
-#if SNOW_SHOT_ENABLE_QR_RECOGNITION
-    m_qrBusy = busy;
-    updateTableQrBusy();
-#else
-    Q_UNUSED(busy);
 #endif
 }
 
@@ -3372,129 +3393,90 @@ void ScreenshotToolPalette::setQrEnabled(bool enabled) {
 #endif
 }
 
-void ScreenshotToolPalette::setTableEditingState(bool available, bool canUndo, bool canRedo,
-                                                 bool canMerge, bool canSplit, bool canReset) {
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION
-    m_tableEditingAvailable = available;
-    m_tableCanUndo = canUndo;
-    m_tableCanRedo = canRedo;
-    m_tableCanMerge = canMerge;
-    m_tableCanSplit = canSplit;
-    m_tableCanReset = canReset;
-    if (m_openSpreadsheetFileButton != nullptr)
-        m_openSpreadsheetFileButton->setEnabled(available && !m_tableBusy);
-    if (m_tableMergeButton != nullptr) {
-        m_tableMergeButton->setEnabled(available && canMerge);
-    }
-    if (m_tableSplitButton != nullptr) {
-        m_tableSplitButton->setEnabled(available && canSplit);
-    }
-    if (m_tableResetButton != nullptr) {
-        m_tableResetButton->setEnabled(available && canReset);
-    }
-    updateHistoryActionAvailability();
-#else
-    Q_UNUSED(available);
-    Q_UNUSED(canUndo);
-    Q_UNUSED(canRedo);
-    Q_UNUSED(canMerge);
-    Q_UNUSED(canSplit);
-    Q_UNUSED(canReset);
-#endif
-}
-
-void ScreenshotToolPalette::setTextEditingState(bool available, bool editing, bool canUndo,
-                                                bool canRedo) {
-    m_textResultAvailable = available;
-    m_textEditing = editing;
-    m_textEditingAvailable = available && editing;
-    m_textCanUndo = canUndo;
-    m_textCanRedo = canRedo;
-    if (m_textEditButton != nullptr) {
-        m_textEditButton->setEnabled(available);
-        setScreenshotToolPaletteButtonActive(m_textEditButton, editing);
-    }
-    if (m_textTranslateButton != nullptr) {
-        m_textTranslateButton->setEnabled(available);
-    }
-    if (m_jumpToTranslationPageButton != nullptr) {
-        m_jumpToTranslationPageButton->setEnabled(available);
-    }
-    if (m_textFormattingSelect != nullptr) {
-        m_textFormattingSelect->setEnabled(available && !m_textTranslating);
-    }
-    if (m_textPunctuationSelect != nullptr) {
-        m_textPunctuationSelect->setEnabled(available && !m_textTranslating);
-    }
-    if (m_textResetButton != nullptr) {
-        m_textResetButton->setEnabled(available &&
-                                      (editing || (m_textTranslating && m_textCanReset)) &&
-                                      !(m_textTranslating && m_textTranslationStreaming));
-    }
+void ScreenshotToolPalette::setTableEditingState(const ScreenshotRecognitionTableState& state) {
+    if (m_recognition.table == state)
+        return;
+    m_recognition.table = state;
+    refreshTableEditingControls();
     updateHistoryActionAvailability();
 }
 
-void ScreenshotToolPalette::setLatexEditingState(bool available, bool canUndo, bool canRedo) {
-    m_latexEditingAvailable = available;
-    m_latexCanUndo = canUndo;
-    m_latexCanRedo = canRedo;
+void ScreenshotToolPalette::refreshTableEditingControls() {
+    const auto& table = m_recognition.table;
+    const auto& progress = m_recognition.progress;
+    if (m_openDocumentFileButton)
+        m_openDocumentFileButton->setEnabled(progress.documentAvailable && !progress.document);
+    if (m_openSpreadsheetFileButton)
+        m_openSpreadsheetFileButton->setEnabled(table.available && !progress.table);
+    if (m_tableMergeButton)
+        m_tableMergeButton->setEnabled(table.available && table.canMerge);
+    if (m_tableSplitButton)
+        m_tableSplitButton->setEnabled(table.available && table.canSplit);
+    if (m_tableResetButton)
+        m_tableResetButton->setEnabled(table.available && table.canReset);
+}
+
+void ScreenshotToolPalette::setLatexEditingState(const ScreenshotRecognitionLatexState& state) {
+    if (m_recognition.latex == state)
+        return;
+    m_recognition.latex = state;
     updateHistoryActionAvailability();
 }
 
-void ScreenshotToolPalette::setTextTranslationState(bool available, bool translating,
-                                                    bool streaming, bool canUndo, bool canRedo,
-                                                    bool canReset, bool originalImage) {
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-    m_textResultAvailable = available;
-    m_textTranslating = translating;
-    m_textTranslationStreaming = streaming;
-    m_textTranslationInImage = translating && originalImage;
-    const bool editingLocked = m_textTranslationInImage || (translating && streaming);
-    const bool editorActive = translating ? !originalImage : m_textEditing;
-    m_textEditingAvailable = available && editorActive;
-    if (translating) {
-        m_textCanUndo = canUndo;
-        m_textCanRedo = canRedo;
-    }
-    m_textCanReset = canReset;
-    if (m_textTranslateButton != nullptr) {
-        m_textTranslateButton->setEnabled(available);
-        setScreenshotToolPaletteButtonActive(m_textTranslateButton, translating);
-    }
-    if (m_jumpToTranslationPageButton != nullptr) {
-        m_jumpToTranslationPageButton->setEnabled(available);
-    }
-    if (m_textEditButton != nullptr) {
-        setScreenshotToolPaletteButtonActive(m_textEditButton, available && editorActive);
-    }
-    if (m_textFormattingSelect != nullptr) {
-        m_textFormattingSelect->setEnabled(available && !editingLocked);
-    }
-    if (m_textPunctuationSelect != nullptr) {
-        m_textPunctuationSelect->setEnabled(available && !editingLocked);
-    }
-    if (m_textResetButton != nullptr) {
-        m_textResetButton->setEnabled(available && !editingLocked &&
-                                      (translating ? canReset : m_textEditing));
-    }
-    if (m_textSettingsButton != nullptr) {
-        m_textSettingsButton->setEnabled(available);
-    }
-    if (!m_options.hostSelectsTool && translating && m_activeTool == Tool::Ocr) {
+void ScreenshotToolPalette::setRecognitionTextState(const ScreenshotRecognitionTextState& state) {
+    if (m_recognition.text == state)
+        return;
+    const bool streamingChanged = m_recognition.text.streaming != state.streaming;
+    m_recognition.text = state;
+    refreshTextEditingControls();
+    updateHistoryActionAvailability();
+    if (!m_options.hostSelectsTool && state.translating() && m_activeTool == Tool::Ocr &&
+        snow_shot::app::edition::textTranslation) {
         setActiveTool(Tool::TextTranslation);
-    } else {
-        updateTextRecognitionBusy();
+    } else if (streamingChanged) {
+        refreshRecognitionProgress();
     }
-    updateHistoryActionAvailability();
-#else
-    Q_UNUSED(available);
-    Q_UNUSED(translating);
-    Q_UNUSED(streaming);
-    Q_UNUSED(canUndo);
-    Q_UNUSED(canRedo);
-    Q_UNUSED(canReset);
-    Q_UNUSED(originalImage);
-#endif
+}
+
+void ScreenshotToolPalette::refreshTextEditingControls() {
+    const auto& text = m_recognition.text;
+    const bool locked = text.translating() && (!text.editing() || text.streaming);
+    if (m_textEditButton) {
+        m_textEditButton->setEnabled(text.available);
+        setScreenshotToolPaletteButtonActive(m_textEditButton, text.available && text.editing());
+    }
+    if (m_textTranslateButton) {
+        m_textTranslateButton->setEnabled(text.available);
+        setScreenshotToolPaletteButtonActive(m_textTranslateButton, text.translating());
+    }
+    if (m_jumpToTranslationPageButton)
+        m_jumpToTranslationPageButton->setEnabled(text.available);
+    if (m_textSettingsButton)
+        m_textSettingsButton->setEnabled(text.available);
+    if (m_textRecognitionModelSelect)
+        m_textRecognitionModelSelect->setEnabled(text.canChangeModel);
+    if (m_textResetButton)
+        m_textResetButton->setEnabled(text.available && !locked &&
+                                      (text.translating() ? text.canReset : text.editing()));
+    const auto syncTransform = [enabled = text.available && !locked](
+                                   adqt::widgets::AdSelect* select, const QString& value) {
+        if (!select)
+            return;
+        select->setEnabled(enabled);
+        const QSignalBlocker blocker(select);
+        select->setCurrentValue(value.isEmpty() ? QVariant{} : QVariant{value});
+    };
+    syncTransform(m_textFormattingSelect, text.formatting);
+    syncTransform(m_textPunctuationSelect, text.punctuation);
+}
+
+void ScreenshotToolPalette::setCopyAfterRecognitionState(Qt::CheckState state) {
+    m_copyAfterRecognitionState = state;
+    if (m_copyAfterRecognitionCheckbox) {
+        // Only the global setting can produce a dash. An empty box must check in one click.
+        m_copyAfterRecognitionCheckbox->setTristate(state == Qt::PartiallyChecked);
+        m_copyAfterRecognitionCheckbox->setCheckState(state);
+    }
 }
 
 void ScreenshotToolPalette::setJumpToTranslationPageVisible(bool visible) {
@@ -3514,22 +3496,6 @@ void ScreenshotToolPalette::setJumpToTranslationPageVisible(bool visible) {
 #else
     Q_UNUSED(visible);
 #endif
-}
-
-void ScreenshotToolPalette::setTextTransformSelections(const QString& formatting,
-                                                       const QString& punctuation) {
-    m_textFormattingSelection = formatting;
-    m_textPunctuationSelection = punctuation;
-    if (m_textFormattingSelect != nullptr) {
-        const QSignalBlocker blocker(m_textFormattingSelect);
-        m_textFormattingSelect->setCurrentValue(formatting.isEmpty() ? QVariant{}
-                                                                     : QVariant{formatting});
-    }
-    if (m_textPunctuationSelect != nullptr) {
-        const QSignalBlocker blocker(m_textPunctuationSelect);
-        m_textPunctuationSelect->setCurrentValue(punctuation.isEmpty() ? QVariant{}
-                                                                       : QVariant{punctuation});
-    }
 }
 
 bool ScreenshotToolPalette::scrollingScreenshotMode() const {
@@ -4356,7 +4322,7 @@ void ScreenshotToolPalette::applyScaledToolbarMetrics() {
                                   QSizePolicy::Fixed, QSizePolicy::Minimum);
         }
     }
-    updateScrollingCaptureInterfaceMetrics();
+    updateActionCheckboxMetrics();
     applyCumulativeStyleLayoutMetrics(m_selectActionPanel);
 
     for (QFrame* panel : m_panelFrames) {
@@ -5038,9 +5004,8 @@ bool ScreenshotToolPalette::eventFilter(QObject* watched, QEvent* event) {
             }
         } else if (event->type() == QEvent::KeyPress || event->type() == QEvent::KeyRelease) {
             const auto* key = static_cast<QKeyEvent*>(event);
-            if (snow_shot::shortcuts::commandKey(*key) == Qt::Key_Space ||
-                snow_shot::shortcuts::commandKey(*key) == Qt::Key_Return ||
-                snow_shot::shortcuts::commandKey(*key) == Qt::Key_Enter) {
+            const auto command = snow_shot::shortcuts::commandKey(*key);
+            if (command == Qt::Key_Space || command == Qt::Key_Return) {
                 if (!key->isAutoRepeat()) {
                     const bool pressed = event->type() == QEvent::KeyPress;
                     const bool activate = !pressed && watchedButton->isDown();
@@ -5080,8 +5045,8 @@ void ScreenshotToolPalette::retranslateUi() {
     if (m_scrollingAutoScrollIntervalEditor != nullptr) {
         m_scrollingAutoScrollIntervalEditor->setValueSuffix(tr("ms", "Auto-scroll interval unit"));
     }
-    if (m_scrollingCaptureInterfaceCheckbox) {
-        updateScrollingCaptureInterfaceMetrics();
+    if (m_scrollingCaptureInterfaceCheckbox || m_copyAfterRecognitionCheckbox) {
+        updateActionCheckboxMetrics();
         applyCumulativeStyleLayoutMetrics(m_selectActionPanel);
         updateToolbarGeometry();
     }
@@ -5654,16 +5619,19 @@ bool ScreenshotToolPalette::historyActionEnabled(const QString& itemId) const {
     }
     const bool undo = itemId == QStringLiteral("undo");
     if (m_activeTool == Tool::Latex)
-        return m_latexEditingAvailable && (undo ? m_latexCanUndo : m_latexCanRedo);
+        return m_recognition.latex.available &&
+               (undo ? m_recognition.latex.canUndo : m_recognition.latex.canRedo);
     if (m_activeTool == Tool::Document || m_activeTool == Tool::Qr ||
         m_activeTool == Tool::Markdown || m_activeTool == Tool::Html) {
         return false;
     }
     if (m_activeTool == Tool::Table) {
-        return m_tableEditingAvailable && (undo ? m_tableCanUndo : m_tableCanRedo);
+        return m_recognition.table.available &&
+               (undo ? m_recognition.table.canUndo : m_recognition.table.canRedo);
     }
     if (m_activeTool == Tool::Ocr || m_activeTool == Tool::TextTranslation) {
-        return m_textEditingAvailable && (undo ? m_textCanUndo : m_textCanRedo);
+        return m_recognition.text.available && m_recognition.text.editing() &&
+               (undo ? m_recognition.text.canUndo : m_recognition.text.canRedo);
     }
     return undo ? m_canvasHistoryState.canUndo : m_canvasHistoryState.canRedo;
 }
@@ -5938,12 +5906,12 @@ ScreenshotToolPalette::actionToolState(const QString& itemId) const {
         snow_shot::presentation::captureActionRequiresInteractiveImage(itemId))
         return {};
     if (itemId == QStringLiteral("document-recognition"))
-        return {m_tableEnabled, m_documentRecognitionModelState.loading};
+        return {m_tableEnabled, m_recognition.progress.document};
     if (itemId == QStringLiteral("table-recognition")) {
-        return {m_tableEnabled, m_tableBusy};
+        return {m_tableEnabled, m_recognition.progress.table};
     }
     if (itemId == QStringLiteral("barcode-recognition")) {
-        return {m_qrEnabled, m_qrBusy};
+        return {m_qrEnabled, m_recognition.progress.qr};
     }
     if (auto* source = actionToolSourceButton(itemId)) {
         // Loading/cropping can disable the entire floating toolbar. Do not turn that
@@ -6881,13 +6849,12 @@ void ScreenshotToolPalette::updateHistoryActionAvailability() {
 void ScreenshotToolPalette::updateTextRecognitionBusy() {
     const bool translationActive = m_activeTool == Tool::TextTranslation;
     if (m_ocrButton != nullptr) {
-        m_ocrButton->setBusy(m_ocrBusy && !translationActive);
+        m_ocrButton->setBusy(m_recognition.progress.ocr && !translationActive);
     }
     if (m_textTranslationButton != nullptr) {
-        m_textTranslationButton->setBusy(m_textTranslationStreaming ||
-                                         (translationActive && m_ocrBusy));
+        m_textTranslationButton->setBusy(m_recognition.text.streaming ||
+                                         (translationActive && m_recognition.progress.ocr));
     }
-    refreshActionToolGroups();
 }
 
 bool ScreenshotToolPalette::addMainHistoryButtons(const Options& options, QBoxLayout* layout) {
@@ -6966,7 +6933,6 @@ bool ScreenshotToolPalette::addMainSecondaryButtons(const Options& options, QBox
             activateActionTool(m_tableButton->property("screenshotToolbarItemId").toString());
         });
         refreshTableQrTrigger();
-        updateTableQrBusy();
     } else if ((options.showTableTool && snow_shot::app::edition::tableRecognition)) {
         m_tableQrEntryTool = Tool::Table;
         m_tableButton =
@@ -8707,6 +8673,8 @@ void ScreenshotToolPalette::clearSecondaryResourceBindings() {
     m_textTranslateButton = nullptr;
     m_jumpToTranslationPageButton = nullptr;
     m_jumpToTranslationPageLeadingSpacer = nullptr;
+    m_copyAfterRecognitionCheckbox = nullptr;
+    m_copyAfterRecognitionSpacer = nullptr;
     m_textResetButton = nullptr;
     m_textSettingsButton = nullptr;
     m_tableMergeButton = nullptr;
@@ -9588,7 +9556,7 @@ void ScreenshotToolPalette::retranslateDrawTemplateUi() {
 }
 
 void ScreenshotToolPalette::setShowOriginalImage(bool show) {
-    m_showOriginalImage = show;
+    m_recognition.showOriginalImage = show;
     if (m_showOriginalImageButton != nullptr) {
         setScreenshotToolPaletteButtonActive(m_showOriginalImageButton, show);
     }
@@ -9608,8 +9576,8 @@ void ScreenshotToolPalette::createShowOriginalImageButton() {
     m_selectActionLayout->insertWidget(0, m_showOriginalImageButton);
     m_selectActionLayout->insertSpacerItem(1, m_showOriginalImageSpacing);
     connect(m_showOriginalImageButton, &adqt::widgets::AdButton::clicked, this,
-            [this]() { emit showOriginalImageRequested(!m_showOriginalImage); });
-    setShowOriginalImage(m_showOriginalImage);
+            [this]() { emit showOriginalImageRequested(!m_recognition.showOriginalImage); });
+    setShowOriginalImage(m_recognition.showOriginalImage);
 }
 
 void ScreenshotToolPalette::createTextRecognitionActionFamily() {
@@ -9712,7 +9680,6 @@ void ScreenshotToolPalette::createTextRecognitionActionFamily() {
             return tr("Recognition: %1").arg(option.label);
         });
     syncTextRecognitionModelSelection();
-    setTextRecognitionModelAvailable(m_textRecognitionModelAvailable);
     m_selectActionLayout->addWidget(m_textRecognitionModelSelect);
     connect(m_textRecognitionModelSelect, &adqt::widgets::AdSelect::currentValueChanged, this,
             [this](const QVariant& value) {
@@ -9782,6 +9749,19 @@ void ScreenshotToolPalette::createTextRecognitionActionFamily() {
             });
     refreshTextTranslationServiceSelect();
 #endif
+    if (m_options.showCopyAfterRecognition) {
+        m_copyAfterRecognitionSpacer =
+            addStyleToolbarSpacing(m_selectActionLayout, STYLE_ITEM_SPACING);
+        m_copyAfterRecognitionCheckbox = new adqt::widgets::AdCheckbox(m_selectActionPanel);
+        m_copyAfterRecognitionCheckbox->setObjectName(
+            QStringLiteral("screenshotOcrCopyAfterRecognition"));
+        m_copyAfterRecognitionCheckbox->setFocusPolicy(Qt::NoFocus);
+        setCopyAfterRecognitionState(m_copyAfterRecognitionState);
+        m_selectActionLayout->addWidget(m_copyAfterRecognitionCheckbox);
+        connect(m_copyAfterRecognitionCheckbox, &adqt::widgets::AdCheckbox::clicked, this,
+                &ScreenshotToolPalette::copyAfterRecognitionClicked);
+        updateActionCheckboxMetrics();
+    }
     m_textActionSpacers.push_back(addStyleToolbarSpacing(m_selectActionLayout, STYLE_ITEM_SPACING));
     m_textResetButton = addButton("Reset", outlined_icons::Reload(),
                                   QStringLiteral("screenshotOcrTextResetButton"));
@@ -9812,30 +9792,29 @@ void ScreenshotToolPalette::createTextRecognitionActionFamily() {
     connect(m_textFormattingSelect, &adqt::widgets::AdSelect::currentValueChanged, this,
             [this](const QVariant& value) {
                 if (!m_replayingMaterializedState) {
+                    m_recognition.text.formatting = value.toString();
                     emit textFormattingRequested(value.toString());
                 }
             });
     connect(m_textPunctuationSelect, &adqt::widgets::AdSelect::currentValueChanged, this,
             [this](const QVariant& value) {
                 if (!m_replayingMaterializedState) {
+                    m_recognition.text.punctuation = value.toString();
                     emit textPunctuationRequested(value.toString());
                 }
             });
-    setTextEditingState(m_textResultAvailable, m_textEditing, m_textCanUndo, m_textCanRedo);
-    setTextTranslationState(m_textResultAvailable, m_textTranslating, m_textTranslationStreaming,
-                            m_textCanUndo, m_textCanRedo, m_textCanReset, m_textTranslationInImage);
-    setTextTransformSelections(m_textFormattingSelection, m_textPunctuationSelection);
+    refreshTextEditingControls();
     static_cast<void>(applyActiveToolSecondaryToolbarVisibility());
 }
 
 void ScreenshotToolPalette::setTextTranslationServices(const QVector<SnowShotChatModel>& models,
                                                        const QString& selection, bool loading) {
     if (m_textTranslationServices == models && m_textTranslationServiceSelection == selection &&
-        m_textTranslationServicesLoading == loading)
+        m_recognition.servicesLoading == loading)
         return;
     m_textTranslationServices = models;
     m_textTranslationServiceSelection = selection;
-    m_textTranslationServicesLoading = loading;
+    m_recognition.servicesLoading = loading;
     refreshTextTranslationServiceSelect();
 }
 
@@ -9848,8 +9827,7 @@ void ScreenshotToolPalette::refreshTextTranslationServiceSelect() {
         snow_shot::presentation::translationServiceOptions(m_textTranslationServices);
     m_textTranslationServiceSelect->setOptions(options);
     m_textTranslationServiceSelect->setCurrentValue(m_textTranslationServiceSelection);
-    m_textTranslationServiceSelect->setLoading(options.isEmpty() &&
-                                               m_textTranslationServicesLoading);
+    m_textTranslationServiceSelect->setLoading(options.isEmpty() && m_recognition.servicesLoading);
     m_textTranslationServiceSelect->setEnabled(!options.isEmpty());
     m_textTranslationServiceSelect->setAccessibleName(tr("Translation service"));
 #endif
@@ -9861,12 +9839,6 @@ void ScreenshotToolPalette::setTextTargetLanguage(const QString& language) {
         const QSignalBlocker blocker(m_textTargetLanguageSelect);
         m_textTargetLanguageSelect->setCurrentValue(language);
     }
-}
-
-void ScreenshotToolPalette::setTextRecognitionModelAvailable(bool available) {
-    m_textRecognitionModelAvailable = available;
-    if (m_textRecognitionModelSelect != nullptr)
-        m_textRecognitionModelSelect->setEnabled(available);
 }
 
 void ScreenshotToolPalette::syncTextRecognitionModelSelection() {
@@ -9890,21 +9862,6 @@ void ScreenshotToolPalette::setImageConversionEnabled(bool enabled) {
     refreshActionToolGroups();
 #else
     Q_UNUSED(enabled);
-#endif
-}
-
-void ScreenshotToolPalette::setImageConversionBusy(bool markdownBusy, bool htmlBusy) {
-#if SNOW_SHOT_ENABLE_IMAGE_CONVERSION
-    if (m_markdownButton != nullptr) {
-        m_markdownButton->setBusy(markdownBusy);
-    }
-    if (m_htmlButton != nullptr) {
-        m_htmlButton->setBusy(htmlBusy);
-    }
-    refreshActionToolGroups();
-#else
-    Q_UNUSED(markdownBusy);
-    Q_UNUSED(htmlBusy);
 #endif
 }
 
@@ -9965,8 +9922,7 @@ void ScreenshotToolPalette::createTableRecognitionActionFamily() {
             &ScreenshotToolPalette::tableSplitRequested);
     connect(m_tableResetButton, &adqt::widgets::AdButton::clicked, this,
             &ScreenshotToolPalette::tableResetRequested);
-    setTableEditingState(m_tableEditingAvailable, m_tableCanUndo, m_tableCanRedo, m_tableCanMerge,
-                         m_tableCanSplit, m_tableCanReset);
+    refreshTableEditingControls();
 }
 #endif
 
@@ -10034,14 +9990,6 @@ void ScreenshotToolPalette::setRecognitionModelState(Tool tool,
     if (*stored == normalized)
         return;
     *stored = std::move(normalized);
-    if (tool == Tool::Document) {
-        if (m_documentButton)
-            m_documentButton->setBusy(stored->loading);
-        if (m_openDocumentFileButton)
-            m_openDocumentFileButton->setEnabled(!stored->loading &&
-                                                 !stored->effectiveModel.isEmpty());
-        refreshActionToolGroups();
-    }
     if (m_activeTool && recognitionModelStateForTool(*m_activeTool) == stored) {
         refreshRecognitionModelSelect();
     }
@@ -10128,7 +10076,8 @@ void ScreenshotToolPalette::refreshRecognitionModelSelect() {
     if (m_recognitionModelSelect->currentValue() != selectedValue) {
         m_recognitionModelSelect->setCurrentValue(selectedValue);
     }
-    m_recognitionModelSelect->setLoading(state.loading);
+    m_recognitionModelSelect->setLoading(
+        m_activeTool == Tool::Document ? m_recognition.progress.document : state.loading);
     m_recognitionModelSelect->setStatus(state.error.isEmpty() ? AdSelect::Status::None
                                                               : AdSelect::Status::Warning);
     const QString label = selectedLabel.isEmpty() ? placeholder : selectedLabel;
@@ -10489,7 +10438,7 @@ void ScreenshotToolPalette::createScrollingRecognitionActionFamily() {
     connect(m_scrollingEditButton, &adqt::widgets::AdButton::clicked, this,
             &ScreenshotToolPalette::scrollingImageEditingRequested);
     m_selectActionLayout->addWidget(m_scrollingRecognitionControls);
-    updateScrollingCaptureInterfaceMetrics();
+    updateActionCheckboxMetrics();
     connect(m_scrollingAutoScrollButton, &adqt::widgets::AdButton::clicked, this, [this]() {
         m_scrollingAutoScroll = !m_scrollingAutoScroll;
         updateScrollingRecognitionButtons();
@@ -10504,45 +10453,50 @@ void ScreenshotToolPalette::createScrollingRecognitionActionFamily() {
     updateScrollingRecognitionButtons();
 }
 
-void ScreenshotToolPalette::updateScrollingCaptureInterfaceMetrics() {
+void ScreenshotToolPalette::updateActionCheckboxMetrics() {
+    const auto updateCheckbox = [this](adqt::widgets::AdCheckbox* checkbox, const QString& label) {
+        checkbox->setText(label);
+        checkbox->setAccessibleName(label);
+        adqt::widgets::AdCheckbox::ComponentTokens tokens;
+        tokens.metrics.checkboxSize = scaledMetric(16);
+        tokens.metrics.labelFontScale = m_physicalScale;
+        tokens.metrics.labelPaddingInlineStart = scaledMetric(7);
+        tokens.metrics.labelPaddingInlineEnd = scaledMetric(4);
+        checkbox->setComponentTokens(tokens);
+        checkbox->setFixedHeight(scaledMetric(screenshot_action_toolbar::ControlSize));
+    };
+    const auto updateWidth = [this](QWidget* widget, int width) {
+        const int referenceWidth = qCeil((width + 1) / m_physicalScale);
+        stampScreenshotToolbarReferenceWidth(widget, referenceWidth);
+        for (StyleLayoutProfile& profile : m_styleLayoutProfiles) {
+            if (profile.owner != m_selectActionPanel)
+                continue;
+            for (StyleLayoutSegment& segment : profile.segments) {
+                if (segment.widget == widget)
+                    segment.referenceWidth = referenceWidth;
+            }
+        }
+    };
+
+    if (auto* checkbox = m_copyAfterRecognitionCheckbox) {
+        updateCheckbox(checkbox, tr("Copy immediately after recognition"));
+        updateWidth(checkbox, checkbox->sizeHint().width());
+    }
     auto* checkbox = m_scrollingCaptureInterfaceCheckbox;
     if (!checkbox)
         return;
-
-    constexpr int indicatorSize = 16;
-    constexpr int labelGap = 7;
-    constexpr int endPadding = 4;
-    const QString label = tr("Capture interface");
+    updateCheckbox(checkbox, tr("Capture interface"));
     const QString description =
         tr("When enabled, scrolling screenshots may include the screenshot toolbar and the "
            "scrolling screenshot thumbnail preview");
-    checkbox->setText(label);
-    checkbox->setAccessibleName(label);
     checkbox->setToolTip(description);
     checkbox->setAccessibleDescription(description);
-
-    auto tokens = adqt::widgets::AdCheckbox::ComponentTokens{};
-    tokens.metrics.checkboxSize = scaledMetric(indicatorSize);
-    tokens.metrics.labelFontScale = m_physicalScale;
-    tokens.metrics.labelPaddingInlineStart = scaledMetric(labelGap);
-    tokens.metrics.labelPaddingInlineEnd = scaledMetric(endPadding);
-    checkbox->setComponentTokens(tokens);
-    checkbox->setFixedHeight(scaledMetric(screenshot_action_toolbar::ControlSize));
 
     // Measure the row after its fixed controls and gaps have scaled. The expanding
     // checkbox takes up rounding slack without moving pixels between separators.
     auto* layout = m_scrollingRecognitionControls->layout();
     layout->invalidate();
-    const int rowWidth = qCeil((layout->sizeHint().width() + 1) / m_physicalScale);
-    stampScreenshotToolbarReferenceWidth(m_scrollingRecognitionControls, rowWidth);
-    for (StyleLayoutProfile& profile : m_styleLayoutProfiles) {
-        if (profile.owner != m_selectActionPanel)
-            continue;
-        for (StyleLayoutSegment& segment : profile.segments) {
-            if (segment.widget == m_scrollingRecognitionControls)
-                segment.referenceWidth = rowWidth;
-        }
-    }
+    updateWidth(m_scrollingRecognitionControls, layout->sizeHint().width());
 }
 
 bool ScreenshotToolPalette::ensureStyleFamily(Tool tool) {
@@ -11147,6 +11101,7 @@ void ScreenshotToolPalette::setActiveToolButton(adqt::widgets::AdButton* activeB
                                                            activeValue);
         }
     }
+    updateTextRecognitionBusy();
     refreshActionToolGroups();
     const int activeToolValue =
         m_activeTool.has_value() ? static_cast<int>(toolbarFacingDrawingTool(*m_activeTool)) : -1;
@@ -11732,17 +11687,11 @@ void ScreenshotToolPalette::setAutoFilterAvailable(bool available) {
     }
 }
 
-void ScreenshotToolPalette::setLatexState(bool enabled, bool busy) {
-#if SNOW_SHOT_ENABLE_LATEX_RECOGNITION
-    if (m_latexButton) {
+void ScreenshotToolPalette::setLatexEnabled(bool enabled) {
+    if (m_latexButton && m_latexButton->isEnabledTo(this) != enabled) {
         m_latexButton->setEnabled(enabled);
-        m_latexButton->setBusy(busy);
+        refreshActionToolGroups();
     }
-    refreshActionToolGroups();
-#else
-    Q_UNUSED(enabled);
-    Q_UNUSED(busy);
-#endif
 }
 
 void ScreenshotToolPalette::setRecordingMicrophoneGainDb(int gainDb) {

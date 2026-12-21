@@ -2165,6 +2165,10 @@
             <translation>Автоматически отключать при наличии активного полноэкранного окна</translation>
         </message>
         <message>
+            <source>Automatically downscale exported screenshots based on the display scale factor. Enabling this option will blur the image, so use it with caution</source>
+            <translation>Автоматически уменьшать экспортируемые скриншоты с учётом масштаба экрана. При включении изображение станет размытым, поэтому используйте эту настройку с осторожностью</translation>
+        </message>
+        <message>
             <source>Automatically select newly created elements</source>
             <translation>Автоматически выбирать только что созданные элементы</translation>
         </message>
@@ -2369,10 +2373,6 @@
             <translation>Дочерние элементы</translation>
         </message>
         <message>
-            <source>Choose actions that use their usual screenshot workflow</source>
-            <translation>Выберите действия, для которых сохраняется обычный порядок работы со снимком</translation>
-        </message>
-        <message>
             <source>Choose an image for Snow Shot's custom tray menu. Native system menus keep their system appearance. Clear the path to remove this skin</source>
             <translation>Выберите изображение для пользовательского меню Snow Shot в системном трее. Системные меню сохраняют свой вид. Очистите путь, чтобы убрать это оформление.</translation>
         </message>
@@ -2545,10 +2545,6 @@
             <translation>Выберите, когда распознанный текст можно выделять на закреплённых скриншотах</translation>
         </message>
         <message>
-            <source>Choose when to close the screenshot interface and run the action in the background</source>
-            <translation>Выберите, когда закрывать интерфейс снимка и выполнять действие в фоновом режиме</translation>
-        </message>
-        <message>
             <source>Choose when to play the shutter sound</source>
             <translation>Выберите, когда воспроизводить звук затвора</translation>
         </message>
@@ -2643,6 +2639,10 @@
         <message>
             <source>Close the recording controls when export starts</source>
             <translation>Закрывать панель управления записью при начале экспорта</translation>
+        </message>
+        <message>
+            <source>Close the screenshot window after selection and finish the action in the background</source>
+            <translation>После выбора области окно снимка закроется, а действие завершится в фоновом режиме</translation>
         </message>
         <message>
             <source>Close window</source>
@@ -3093,12 +3093,12 @@
             <translation>Загружать автоматически</translation>
         </message>
         <message>
-            <source>Downscale copied and saved screenshots. Auto preserves selections spanning displays with different scaling factors</source>
-            <translation>Уменьшать копируемые и сохраняемые скриншоты. Режим «Авто» сохраняет области, охватывающие дисплеи с разным масштабом.</translation>
-        </message>
-        <message>
             <source>Drag annotation tools to reorder them or stack them in the same toolbar position</source>
             <translation>Перетаскивайте инструменты разметки, чтобы изменить порядок или сложить их в одну позицию панели</translation>
+        </message>
+        <message>
+            <source>Drag from a blank area to select text in a rectangle</source>
+            <translation>Начните перетаскивание из пустой области, чтобы выделить текст рамкой</translation>
         </message>
         <message>
             <source>Drag pinned tools to reorder them or stack them in the same toolbar position</source>
@@ -3333,6 +3333,10 @@
             <translation>Активное окно и текущий дисплей</translation>
         </message>
         <message>
+            <source>Follow guide visibility</source>
+            <translation>Показывать вместе с направляющими</translation>
+        </message>
+        <message>
             <source>Follow mouse movement</source>
             <translation>Следовать за движением мыши</translation>
         </message>
@@ -3473,8 +3477,8 @@
             <translation>Скрыть другие окна</translation>
         </message>
         <message>
-            <source>Hide the selection mask, area type hint, and shortcut hints when a silent action is known at the start</source>
-            <translation>Скрывать маску выделения, подсказку типа области и подсказки горячих клавиш, если в начале съёмки уже известно, что действие будет выполнено в фоновом режиме</translation>
+            <source>Hide the mask and hints while selecting an area</source>
+            <translation>Скрывать маску и подсказки при выделении области</translation>
         </message>
         <message>
             <source>Hide the toolbar near the left or right screen edge. Hover over the edge control to show it again</source>
@@ -4523,6 +4527,10 @@
         <message>
             <source>Rectangle mosaic</source>
             <translation>Прямоугольная мозаика</translation>
+        </message>
+        <message>
+            <source>Rectangular text selection when text is displayed</source>
+            <translation>Прямоугольное выделение при отображении текста</translation>
         </message>
         <message>
             <source>Redo</source>
@@ -5865,6 +5873,10 @@
             <translation>Использовать системный прокси</translation>
         </message>
         <message>
+            <source>Use the standard screenshot interface for these actions</source>
+            <translation>Для этих действий используется обычный интерфейс снимка</translation>
+        </message>
+        <message>
             <source>Use the theme background until customized. Reset text style to restore it</source>
             <translation>Использовать фон темы, пока он не изменён. Сброс стиля текста восстановит его</translation>
         </message>
@@ -6324,6 +6336,10 @@ Unavailable: %2</source>
             <translation>Выполняется миграция хранилища</translation>
         </message>
         <message>
+            <source>The default directory already contains %1. Snow Shot cannot merge existing data</source>
+            <translation>В каталоге по умолчанию уже есть %1. Snow Shot не может объединить существующие данные</translation>
+        </message>
+        <message>
             <source>The destination does not have enough writable disk space</source>
             <translation>В целевом каталоге недостаточно места для записи</translation>
         </message>
@@ -6334,6 +6350,10 @@ Unavailable: %2</source>
         <message>
             <source>The new storage directory is active, but some old files could not be removed: %1</source>
             <translation>Новый каталог хранилища уже используется, но некоторые старые файлы не удалось удалить: %1</translation>
+        </message>
+        <message>
+            <source>The saved storage directory does not match the current directory</source>
+            <translation>Сохранённый каталог хранилища не совпадает с текущим</translation>
         </message>
         <message>
             <source>The saved storage directory selection could not be read</source>
@@ -6537,6 +6557,10 @@ Unavailable: %2</source>
         <message>
             <source>Removing old files — %1/%2</source>
             <translation>Удаление старых файлов — %1/%2</translation>
+        </message>
+        <message>
+            <source>Restore default directory</source>
+            <translation>Вернуть каталог по умолчанию</translation>
         </message>
         <message>
             <source>Scanning…</source>

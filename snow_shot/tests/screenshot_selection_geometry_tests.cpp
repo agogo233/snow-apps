@@ -403,9 +403,11 @@ void interactionRevisionTracksSelectionReentryAndGestureBoundaries() {
             "entering initial smart selection must invalidate selection browsing");
     revision = interaction.selectionModeRevision();
     interaction.confirmSelection();
-    interaction.applySelectionParams();
     interaction.setMoveTool(true, false);
     interaction.setCanvasTool(ScreenshotActiveTool::Shape);
+    interaction.confirmSelection();
+    require(interaction.editing() && interaction.activeTool() == ScreenshotActiveTool::Shape,
+            "confirming new selection geometry must preserve the active editor");
     require(interaction.selectionModeRevision() == revision,
             "history confirmation and drawing-tool changes must preserve selection browsing");
     require(!interaction.enterSelectionDrag(ScreenshotSelectionDragMode::None) &&
@@ -420,8 +422,10 @@ void interactionRevisionTracksSelectionReentryAndGestureBoundaries() {
             "rebasing an active selection gesture must retain its revision");
     interaction.finishDrag();
     interaction.confirmSelection();
-    require(interaction.selectionModeRevision() == revision,
-            "finishing and confirming selection edits must preserve their revision");
+    require(interaction.selectionModeRevision() == revision && interaction.editing() &&
+                interaction.activeTool() == ScreenshotActiveTool::Shape,
+            "finishing and confirming selection edits must restore the editor and preserve its "
+            "revision");
     interaction.returnToSelectionMode(true);
     require(interaction.selectionModeRevision() > revision,
             "returning to smart framing must invalidate browsing without a geometry change");
@@ -577,9 +581,9 @@ void changedAspectRatioResizeTracksDrivenAxis() {
     }
 
     using Preset = ScreenshotSelectionAspectRatioPreset;
-    for (const auto preset :
-         {Preset::Square, Preset::Landscape3x2, Preset::Landscape4x3, Preset::Landscape16x9,
-          Preset::Portrait2x3, Preset::Portrait3x4, Preset::Portrait9x16}) {
+    for (const auto preset : {Preset::Square, Preset::Landscape3x2, Preset::Landscape4x3,
+                              Preset::Landscape16x9, Preset::Landscape16x10, Preset::Portrait2x3,
+                              Preset::Portrait3x4, Preset::Portrait9x16, Preset::Portrait10x16}) {
         const qreal ratio = screenshotSelectionAspectRatioHeightOverWidth(preset);
         const QRectF resized = draggedScreenshotSelectionRect(
             ScreenshotSelectionDragMode::BottomRight, origin, QPointF(450, 400), QPointF(440, 450),
@@ -641,9 +645,9 @@ void persistedAspectRatioLockConstrainsNewMarquee() {
 
 void aspectRatioPresetsPreserveWidthAndExactGeometry() {
     using Preset = ScreenshotSelectionAspectRatioPreset;
-    const Preset presets[] = {Preset::Square,        Preset::Landscape3x2, Preset::Landscape4x3,
-                              Preset::Landscape16x9, Preset::Portrait2x3,  Preset::Portrait3x4,
-                              Preset::Portrait9x16};
+    const Preset presets[] = {Preset::Square,        Preset::Landscape3x2,   Preset::Landscape4x3,
+                              Preset::Landscape16x9, Preset::Landscape16x10, Preset::Portrait2x3,
+                              Preset::Portrait3x4,   Preset::Portrait9x16,   Preset::Portrait10x16};
     const QRectF bounds(0, 0, 1000, 1000);
     for (const Preset preset : presets) {
         require(screenshotSelectionAspectRatioPresetFromId(
@@ -690,12 +694,16 @@ void closestAspectRatioPresetUsesUnconstrainedRectangle() {
                     Preset::Landscape4x3 &&
                 screenshotSelectionClosestAspectRatioPreset(QRectF(0, 0, 170, 100)) ==
                     Preset::Landscape16x9 &&
+                screenshotSelectionClosestAspectRatioPreset(QRectF(0, 0, 160, 100)) ==
+                    Preset::Landscape16x10 &&
                 screenshotSelectionClosestAspectRatioPreset(QRectF(0, 0, 100, 150)) ==
                     Preset::Portrait2x3 &&
                 screenshotSelectionClosestAspectRatioPreset(QRectF(0, 0, 75, 100)) ==
                     Preset::Portrait3x4 &&
                 screenshotSelectionClosestAspectRatioPreset(QRectF(0, 0, 100, 170)) ==
-                    Preset::Portrait9x16,
+                    Preset::Portrait9x16 &&
+                screenshotSelectionClosestAspectRatioPreset(QRectF(0, 0, 100, 160)) ==
+                    Preset::Portrait10x16,
             "closest preset must cover every landscape and portrait ratio");
     require(screenshotSelectionClosestAspectRatioPreset(QRectF(0, 0, 7, 8)) == Preset::Square,
             "equal distances must prefer the toolbar's first preset");

@@ -2165,6 +2165,10 @@
             <translation>焦點視窗全螢幕時自動停用</translation>
         </message>
         <message>
+            <source>Automatically downscale exported screenshots based on the display scale factor. Enabling this option will blur the image, so use it with caution</source>
+            <translation>根據顯示器縮放比例自動縮小匯出的截圖。啟用後將導致影像模糊，請謹慎啟用</translation>
+        </message>
+        <message>
             <source>Automatically select newly created elements</source>
             <translation>自動選取新建立的元素</translation>
         </message>
@@ -2369,10 +2373,6 @@
             <translation>子元素</translation>
         </message>
         <message>
-            <source>Choose actions that use their usual screenshot workflow</source>
-            <translation>選擇仍依一般截圖流程執行的動作</translation>
-        </message>
-        <message>
             <source>Choose an image for Snow Shot's custom tray menu. Native system menus keep their system appearance. Clear the path to remove this skin</source>
             <translation>為 Snow Shot 自訂系統匣選單選擇影像。系統原生選單保留系統外觀。清空路徑可移除此佈景</translation>
         </message>
@@ -2545,10 +2545,6 @@
             <translation>選擇何時可以在固定到螢幕的截圖上選取辨識出的文字</translation>
         </message>
         <message>
-            <source>Choose when to close the screenshot interface and run the action in the background</source>
-            <translation>選擇在哪些情境下關閉截圖介面並在背景執行動作</translation>
-        </message>
-        <message>
             <source>Choose when to play the shutter sound</source>
             <translation>選擇在哪些截圖情境播放快門聲</translation>
         </message>
@@ -2643,6 +2639,10 @@
         <message>
             <source>Close the recording controls when export starts</source>
             <translation>開始匯出時關閉錄製控制項</translation>
+        </message>
+        <message>
+            <source>Close the screenshot window after selection and finish the action in the background</source>
+            <translation>選取範圍後，自動關閉截圖介面並在背景完成動作</translation>
         </message>
         <message>
             <source>Close window</source>
@@ -3093,12 +3093,12 @@
             <translation>自動下載</translation>
         </message>
         <message>
-            <source>Downscale copied and saved screenshots. Auto preserves selections spanning displays with different scaling factors</source>
-            <translation>縮小複製和儲存的截圖。自動模式保留跨越不同縮放比例顯示器的選取範圍</translation>
-        </message>
-        <message>
             <source>Drag annotation tools to reorder them or stack them in the same toolbar position</source>
             <translation>拖曳標註工具可重新排序，或將它們堆疊在同一個工具列位置</translation>
+        </message>
+        <message>
+            <source>Drag from a blank area to select text in a rectangle</source>
+            <translation>從空白區域拖曳可框選文字</translation>
         </message>
         <message>
             <source>Drag pinned tools to reorder them or stack them in the same toolbar position</source>
@@ -3333,6 +3333,10 @@
             <translation>焦點視窗和目前顯示器</translation>
         </message>
         <message>
+            <source>Follow guide visibility</source>
+            <translation>跟隨輔助線顯示狀態</translation>
+        </message>
+        <message>
             <source>Follow mouse movement</source>
             <translation>跟隨滑鼠移動</translation>
         </message>
@@ -3473,8 +3477,8 @@
             <translation>隱藏其他視窗</translation>
         </message>
         <message>
-            <source>Hide the selection mask, area type hint, and shortcut hints when a silent action is known at the start</source>
-            <translation>若開始截圖時已確定靜默執行，則隱藏選取範圍遮罩、截圖區域類型提示和截圖快速鍵提示</translation>
+            <source>Hide the mask and hints while selecting an area</source>
+            <translation>框選時隱藏遮罩和提示</translation>
         </message>
         <message>
             <source>Hide the toolbar near the left or right screen edge. Hover over the edge control to show it again</source>
@@ -4523,6 +4527,10 @@
         <message>
             <source>Rectangle mosaic</source>
             <translation>矩形馬賽克</translation>
+        </message>
+        <message>
+            <source>Rectangular text selection when text is displayed</source>
+            <translation>顯示文字時允許框選文字</translation>
         </message>
         <message>
             <source>Redo</source>
@@ -5865,6 +5873,10 @@
             <translation>使用系統代理</translation>
         </message>
         <message>
+            <source>Use the standard screenshot interface for these actions</source>
+            <translation>這些動作仍使用一般截圖介面</translation>
+        </message>
+        <message>
             <source>Use the theme background until customized. Reset text style to restore it</source>
             <translation>未自訂時使用主題背景顏色。重設文字樣式可還原主題顏色</translation>
         </message>
@@ -6324,6 +6336,10 @@ Unavailable: %2</source>
             <translation>正在移轉儲存資料</translation>
         </message>
         <message>
+            <source>The default directory already contains %1. Snow Shot cannot merge existing data</source>
+            <translation>預設目錄中已有 %1，Snow Shot 無法合併現有資料</translation>
+        </message>
+        <message>
             <source>The destination does not have enough writable disk space</source>
             <translation>目標目錄沒有足夠的可寫入磁碟空間</translation>
         </message>
@@ -6334,6 +6350,10 @@ Unavailable: %2</source>
         <message>
             <source>The new storage directory is active, but some old files could not be removed: %1</source>
             <translation>新儲存目錄已啟用，但部分舊檔案無法刪除：%1</translation>
+        </message>
+        <message>
+            <source>The saved storage directory does not match the current directory</source>
+            <translation>已儲存的儲存目錄與目前的目錄不符</translation>
         </message>
         <message>
             <source>The saved storage directory selection could not be read</source>
@@ -6537,6 +6557,10 @@ Unavailable: %2</source>
         <message>
             <source>Removing old files — %1/%2</source>
             <translation>正在刪除舊檔案 — %1/%2</translation>
+        </message>
+        <message>
+            <source>Restore default directory</source>
+            <translation>還原預設目錄</translation>
         </message>
         <message>
             <source>Scanning…</source>
