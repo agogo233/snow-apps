@@ -46,6 +46,14 @@
             <translation>Capture UI during scrolling screenshots</translation>
         </message>
         <message>
+            <source>Copy and end screenshot</source>
+            <translation>Copy and end screenshot</translation>
+        </message>
+        <message>
+            <source>Copy recognized text and end screenshot</source>
+            <translation>Copy recognized text and end screenshot</translation>
+        </message>
+        <message>
             <source>Could not insert the annotation template</source>
             <translation>Could not insert the annotation template</translation>
         </message>
@@ -306,6 +314,10 @@
             <translation>Uploading to cloud... %1%</translation>
         </message>
         <message>
+            <source>With this option enabled, starting text recognition in the screenshot window will immediately end the current screenshot session. Once recognition is complete, the recognized text will be copied to the clipboard. You can change this behavior later under “Auto execute after text recognition” in the screenshot settings.</source>
+            <translation>With this option enabled, starting text recognition in the screenshot window will immediately end the current screenshot session. Once recognition is complete, the recognized text will be copied to the clipboard. You can change this behavior later under “Auto execute after text recognition” in the screenshot settings.</translation>
+        </message>
+        <message>
             <source>Your current screenshot will be discarded</source>
             <translation>Your current screenshot will be discarded</translation>
         </message>
@@ -449,6 +461,10 @@
             <translation>Height (points)</translation>
         </message>
         <message>
+            <source>Last selection</source>
+            <translation>Last selection</translation>
+        </message>
+        <message>
             <source>Lock aspect ratio</source>
             <translation>Lock aspect ratio</translation>
         </message>
@@ -463,10 +479,6 @@
         <message>
             <source>Preset name</source>
             <translation>Preset name</translation>
-        </message>
-        <message>
-            <source>Previous selection</source>
-            <translation>Previous selection</translation>
         </message>
         <message>
             <source>Quick set</source>
@@ -591,6 +603,10 @@
             <translation>Height</translation>
         </message>
         <message>
+            <source>Last selection</source>
+            <translation>Last selection</translation>
+        </message>
+        <message>
             <source>Lock selection aspect ratio</source>
             <translation>Lock selection aspect ratio</translation>
         </message>
@@ -601,10 +617,6 @@
         <message>
             <source>Pixels</source>
             <translation>Pixels</translation>
-        </message>
-        <message>
-            <source>Previous selection</source>
-            <translation>Previous selection</translation>
         </message>
         <message>
             <source>Selection aspect ratio</source>

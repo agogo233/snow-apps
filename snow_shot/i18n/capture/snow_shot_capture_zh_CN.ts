@@ -46,6 +46,14 @@
             <translation>滚动截图时捕获界面</translation>
         </message>
         <message>
+            <source>Copy and end screenshot</source>
+            <translation>复制并结束截图</translation>
+        </message>
+        <message>
+            <source>Copy recognized text and end screenshot</source>
+            <translation>复制识别出的文本并结束截图</translation>
+        </message>
+        <message>
             <source>Could not insert the annotation template</source>
             <translation>无法插入标注模板</translation>
         </message>
@@ -306,6 +314,10 @@
             <translation>正在上传到云端… %1%</translation>
         </message>
         <message>
+            <source>With this option enabled, starting text recognition in the screenshot window will immediately end the current screenshot session. Once recognition is complete, the recognized text will be copied to the clipboard. You can change this behavior later under “Auto execute after text recognition” in the screenshot settings.</source>
+            <translation>启用此选项后，在截图窗口中启动文本识别会立即结束本次截图。识别完成后，识别出的文本将复制到剪贴板。你可以稍后在截图设置的“文本识别后自动执行”中更改此行为。</translation>
+        </message>
+        <message>
             <source>Your current screenshot will be discarded</source>
             <translation>当前截图将被丢弃</translation>
         </message>
@@ -449,6 +461,10 @@
             <translation>高度（点）</translation>
         </message>
         <message>
+            <source>Last selection</source>
+            <translation>上一次选区</translation>
+        </message>
+        <message>
             <source>Lock aspect ratio</source>
             <translation>锁定宽高比</translation>
         </message>
@@ -463,10 +479,6 @@
         <message>
             <source>Preset name</source>
             <translation>预设名称</translation>
-        </message>
-        <message>
-            <source>Previous selection</source>
-            <translation>上一个选区</translation>
         </message>
         <message>
             <source>Quick set</source>
@@ -591,6 +603,10 @@
             <translation>高度</translation>
         </message>
         <message>
+            <source>Last selection</source>
+            <translation>上一次选区</translation>
+        </message>
+        <message>
             <source>Lock selection aspect ratio</source>
             <translation>锁定选区宽高比</translation>
         </message>
@@ -601,10 +617,6 @@
         <message>
             <source>Pixels</source>
             <translation>像素</translation>
-        </message>
-        <message>
-            <source>Previous selection</source>
-            <translation>上一个选区</translation>
         </message>
         <message>
             <source>Selection aspect ratio</source>

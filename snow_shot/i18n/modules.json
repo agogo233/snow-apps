@@ -148,7 +148,6 @@
     "HistoryEntryWidget",
     "HistoryFileLocation",
     "HistoryView",
-    "ImageEditingWindow",
     "ImageSplitDocument",
     "ImageSplitEditorWidget",
     "ImageSplitExport",

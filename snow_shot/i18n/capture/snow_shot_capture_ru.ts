@@ -46,6 +46,14 @@
             <translation>Захватывать интерфейс при скриншоте с прокруткой</translation>
         </message>
         <message>
+            <source>Copy and end screenshot</source>
+            <translation>Копировать и завершить скриншот</translation>
+        </message>
+        <message>
+            <source>Copy recognized text and end screenshot</source>
+            <translation>Копировать распознанный текст и завершить скриншот</translation>
+        </message>
+        <message>
             <source>Could not insert the annotation template</source>
             <translation>Не удалось вставить шаблон разметки</translation>
         </message>
@@ -306,6 +314,10 @@
             <translation>Загрузка в облако… %1%</translation>
         </message>
         <message>
+            <source>With this option enabled, starting text recognition in the screenshot window will immediately end the current screenshot session. Once recognition is complete, the recognized text will be copied to the clipboard. You can change this behavior later under “Auto execute after text recognition” in the screenshot settings.</source>
+            <translation>Если включить эту опцию, запуск распознавания текста в окне скриншота сразу завершит текущий сеанс съёмки. После распознавания текст будет скопирован в буфер обмена. Вы можете изменить это поведение позже в настройках скриншота в разделе «Автоматически выполнять после распознавания текста».</translation>
+        </message>
+        <message>
             <source>Your current screenshot will be discarded</source>
             <translation>Текущий скриншот не будет сохранён</translation>
         </message>
@@ -449,6 +461,10 @@
             <translation>Высота (в точках)</translation>
         </message>
         <message>
+            <source>Last selection</source>
+            <translation>Последнее выделение</translation>
+        </message>
+        <message>
             <source>Lock aspect ratio</source>
             <translation>Зафиксировать пропорции</translation>
         </message>
@@ -463,10 +479,6 @@
         <message>
             <source>Preset name</source>
             <translation>Имя пресета</translation>
-        </message>
-        <message>
-            <source>Previous selection</source>
-            <translation>Предыдущее выделение</translation>
         </message>
         <message>
             <source>Quick set</source>
@@ -591,6 +603,10 @@
             <translation>Высота</translation>
         </message>
         <message>
+            <source>Last selection</source>
+            <translation>Последнее выделение</translation>
+        </message>
+        <message>
             <source>Lock selection aspect ratio</source>
             <translation>Зафиксировать пропорции выделения</translation>
         </message>
@@ -601,10 +617,6 @@
         <message>
             <source>Pixels</source>
             <translation>Пиксели</translation>
-        </message>
-        <message>
-            <source>Previous selection</source>
-            <translation>Предыдущее выделение</translation>
         </message>
         <message>
             <source>Selection aspect ratio</source>

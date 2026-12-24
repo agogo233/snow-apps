@@ -216,6 +216,8 @@ class ShortcutSettings final {
     bool setScreenshotFullScreen(const shortcuts::ShortcutBindingList& bindings) const;
     [[nodiscard]] shortcuts::ShortcutBindingList screenshotFocusedWindow() const;
     bool setScreenshotFocusedWindow(const shortcuts::ShortcutBindingList& bindings) const;
+    [[nodiscard]] shortcuts::ShortcutBindingList screenshotRepeatLastCapture() const;
+    bool setScreenshotRepeatLastCapture(const shortcuts::ShortcutBindingList& bindings) const;
     [[nodiscard]] shortcuts::ShortcutBindingList screenRecord() const;
     bool setScreenRecord(const shortcuts::ShortcutBindingList& bindings) const;
     [[nodiscard]] shortcuts::ShortcutBindingList screenRecordCopy() const;
@@ -291,6 +293,7 @@ class ScreenshotSettings final {
   public:
     [[nodiscard]] QStringList shutterSoundTargets() const;
     bool setShutterSoundTargets(const QStringList& targets) const;
+    [[nodiscard]] bool shutterSoundEnabled(ScreenshotType type) const;
     [[nodiscard]] bool playShutterSoundOnExport() const;
     bool setPlayShutterSoundOnExport(bool enabled) const;
 #if SNOW_SHOT_ENABLE_QR_RECOGNITION
@@ -318,6 +321,8 @@ class ScreenshotSettings final {
     bool setDelaySeconds(int seconds) const;
     [[nodiscard]] QString autoExecuteAfterTextRecognition() const;
     bool setAutoExecuteAfterTextRecognition(const QString& action) const;
+    [[nodiscard]] bool copyAfterRecognitionPromptShown() const;
+    bool markCopyAfterRecognitionPromptShown() const;
     [[nodiscard]] QString doubleClickAction() const;
     bool setDoubleClickAction(const QString& action) const;
     [[nodiscard]] QString middleMouseButtonAction() const;
